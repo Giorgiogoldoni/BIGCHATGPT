@@ -152,6 +152,7 @@ def scrivi(universo, dati):
             sta=S.stato_etf(meta["tr"], ult), nuovo=bool(meta["nuovo"]), core=meta["core"], ne=len(ev)))
     sistemi = [dict(id=s["id"], nome=s["nome"], colore=s["colore"]) for s in S.SYSTEMS]
     (DATA / "index.json").write_text(json.dumps(dict(gen=gen, sistemi=sistemi, righe=righe), separators=(",", ":")), encoding="utf-8")
+    (DATA / "sistemi.json").write_text(json.dumps(sistemi, separators=(",", ":")), encoding="utf-8")
     (DATA / "errori.json").write_text(json.dumps(errori), encoding="utf-8")
     M.scrivi(DATA, merc_rows, gen)
     SC.write(DATA, score_rows, gen, PERIODO)
