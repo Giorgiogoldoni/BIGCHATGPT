@@ -8,7 +8,7 @@ body{margin:0;background:#fff;color:#1a1a1a;font:14px/1.4 system-ui,-apple-syste
 h1{margin:0;font-size:20px}.sub{color:#666;font-size:12px}.px{font-size:22px;font-weight:600}.neg{color:#c0392b}.pos{color:#1e8449}
 button,a.b{font:inherit;padding:6px 10px;border:1px solid #c9ccd1;border-radius:6px;background:#fff;cursor:pointer;color:#1a1a1a;text-decoration:none}button:hover,a.b:hover{background:#f3f4f6}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#ch{height:460px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-label{display:flex;gap:6px;align-items:center;font-size:13px;margin-right:8px;padding:5px 7px;border:1px solid #e1e5eb;border-radius:7px}label input{width:16px;height:16px}#ch{width:100%;min-height:360px}table{border-collapse:collapse;width:100%}th,td{padding:5px 8px;border-bottom:1px solid #eceef1;text-align:left;white-space:nowrap}th{border-bottom:2px solid #d5d8dd}.w{overflow-x:auto}
+label{display:flex;gap:6px;align-items:center;font-size:13px;margin-right:8px;padding:5px 7px;border:1px solid #e1e5eb;border-radius:7px}label input{width:16px;height:16px}#ch{width:100%;min-height:360px}.rrgbox{height:400px;position:relative;width:100%}#rrg{width:100%;height:100%;display:block}table{border-collapse:collapse;width:100%}th,td{padding:5px 8px;border-bottom:1px solid #eceef1;text-align:left;white-space:nowrap}th{border-bottom:2px solid #d5d8dd}.w{overflow-x:auto}
 
 /* Navigazione inferiore condivisa */
 body{padding-bottom:76px!important}
@@ -22,6 +22,7 @@ body{padding-bottom:76px!important}
 <div class="p row" style="padding-top:0"><button id="arrows">Nascondi tutte le frecce</button><span class="sub">Mostra o nasconde insieme tutti i segnali sul grafico</span></div>
 <div class="p" style="padding-top:0"><div class="sub" style="margin-bottom:5px;font-weight:600">INDICATORI (disattivati all’apertura)</div><div class="row"><label><input type="checkbox" id="kama"><i class="dot" style="background:#f59e0b"></i>KAMA core (10, 2, 30)</label><label><input type="checkbox" id="don"><i class="dot" style="background:#64748b"></i>Canale di Donchian (20 barre)</label><label><input type="checkbox" id="cloud"><i class="dot" style="background:#22c55e"></i>KAMA Cloud (nuvola, solo grafico)</label></div></div>
 <div class="p" style="padding-top:0"><div id="ch"></div></div>
+<div class="p" style="padding-top:0"><section style="border:1px solid #dfe4ea;border-radius:10px;padding:10px"><h3 style="margin:0 0 3px">RRG · Rotazione relativa vs ACWI</h3><div class="sub" id="rrgmeta">Caricamento RRG…</div><div class="rrgbox"><canvas id="rrg"></canvas></div><div class="sub">Traccia settimanale · Predictor 4 settimane (estrapolazione lineare) · benchmark globale ACWI</div></section></div>
 <div class="p row"><button id="xls">Scarica Excel</button><a class="b" href="data/regole_big.pdf" target="_blank">Regole PDF</a><a class="b" id="tv" target="_blank">TradingView</a></div>
 <div class="p w"><h3 style="margin:0 0 6px">Posizioni e guadagno</h3><table><thead><tr><th>Sistema</th><th>Ingresso</th><th>Prezzo</th><th>Uscita</th><th>Prezzo</th><th>Motivo</th><th>Guadagno</th><th>Stato</th></tr></thead><tbody id="tr"></tbody></table><p class="sub">Guadagno lordo, senza commissioni: da ingresso a uscita, o all’ultima chiusura se la posizione è aperta. Non è un backtest.</p><h3 style="margin:14px 0 6px">Segnali di acquisto</h3><table><thead><tr><th>Data</th><th>Sistema</th><th>Prezzo</th><th>Note</th><th>Giorni fa</th></tr></thead><tbody id="ev"></tbody></table></div>
 <script>
@@ -52,8 +53,24 @@ Promise.all([fetch("data/index.json").then(r=>r.json()),fetch("data/charts/"+T.r
  $("cloud").onchange=()=>{const v=$("cloud").checked;[c1,c2,c3].forEach(x=>x.applyOptions({visible:v}));bA.setVisible(v);bB.setVisible(v)};
  ch.timeScale().fitContent();
  $("arrows").onclick=()=>{showArrows=!showArrows;$("arrows").textContent=showArrows?"Nascondi tutte le frecce":"Mostra tutte le frecce";mark()};
- new ResizeObserver(()=>ch.applyOptions({width:$("ch").clientWidth})).observe($("ch"));mark();list()
+ new ResizeObserver(()=>{ch.applyOptions({width:$("ch").clientWidth});if(C)renderRRG(C.rrg)}).observe($("ch"));mark();list()
 }).catch(()=>$("nome").textContent="Dati non trovati per "+T);
+function renderRRG(r){
+ const canvas=$("rrg"),ctx=canvas.getContext("2d"),box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ canvas.width=box.width*dpr;canvas.height=box.height*dpr;ctx.scale(dpr,dpr);
+ const w=box.width,h=box.height,p=38,min=90,max=110;
+ const X=v=>p+(v-min)/(max-min)*(w-2*p),Y=v=>h-p-(v-min)/(max-min)*(h-2*p);
+ if(!r||!r.trail||r.trail.length<2){$("rrgmeta").textContent=T==="ACWI"?"ACWI è il benchmark: RRG relativo a sé stesso non significativo.":"RRG non disponibile: storico insufficiente o dati ACWI mancanti.";return}
+ $("rrgmeta").textContent=r.date+" · "+r.quadrant+" · RS-Ratio "+r.rs.toFixed(2)+" · RS-Momentum "+r.mom.toFixed(2);
+ ctx.fillStyle="#f1fbf6";ctx.fillRect(X(100),p,w-p-X(100),Y(100)-p);ctx.fillStyle="#f3f8ff";ctx.fillRect(p,p,X(100)-p,Y(100)-p);ctx.fillStyle="#fff9ed";ctx.fillRect(X(100),Y(100),w-p-X(100),h-p-Y(100));ctx.fillStyle="#fff4f5";ctx.fillRect(p,Y(100),X(100)-p,h-p-Y(100));
+ ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(100),p);ctx.lineTo(X(100),h-p);ctx.moveTo(p,Y(100));ctx.lineTo(w-p,Y(100));ctx.stroke();
+ ctx.fillStyle="#64748b";ctx.font="11px system-ui";ctx.fillText("IMPROVING",p+5,p+14);ctx.fillText("LEADING",w-p-52,p+14);ctx.fillText("LAGGING",p+5,h-p-6);ctx.fillText("WEAKENING",w-p-76,h-p-6);ctx.fillText("RS-Ratio →",w/2-28,h-7);ctx.save();ctx.translate(14,h/2);ctx.rotate(-Math.PI/2);ctx.fillText("RS-Momentum →",0,0);ctx.restore();
+ const trail=r.trail;ctx.strokeStyle="#0068a8";ctx.lineWidth=2;ctx.beginPath();trail.forEach((v,i)=>i?ctx.lineTo(X(v[0]),Y(v[1])):ctx.moveTo(X(v[0]),Y(v[1])));ctx.stroke();
+ trail.forEach((v,i)=>{ctx.fillStyle="#0068a8";ctx.globalAlpha=.25+.75*(i/(trail.length-1));ctx.beginPath();ctx.arc(X(v[0]),Y(v[1]),i===trail.length-1?5:3,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
+ const f=r.predictor||[],start=trail[trail.length-1];let prev=[X(start[0]),Y(start[1])];
+ f.forEach((v,i)=>{const cur=[X(v[0]),Y(v[1])];ctx.strokeStyle="#0068a8";ctx.globalAlpha=.45-.075*i;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(prev[0],prev[1]);ctx.lineTo(cur[0],cur[1]);ctx.stroke();ctx.fillStyle="#0068a8";ctx.beginPath();ctx.arc(cur[0],cur[1],3,0,Math.PI*2);ctx.fill();prev=cur});
+ if(f.length){const a=[X(f[f.length-2][0]),Y(f[f.length-2][1])],b=[X(f[f.length-1][0]),Y(f[f.length-1][1])];ctx.globalAlpha=.7;ctx.strokeStyle="#0068a8";ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-9*Math.cos(ang-.5),b[1]-9*Math.sin(ang-.5));ctx.lineTo(b[0]-9*Math.cos(ang+.5),b[1]-9*Math.sin(ang+.5));ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.font="bold 11px system-ui";ctx.fillText("+4W",b[0]+7,b[1]-7)}
+}
 function heikinAshi(rows){let prevO=null,prevC=null;return rows.map(r=>{const [time,o,h,l,c]=r,close=(o+h+l+c)/4,open=prevO==null?(o+c)/2:(prevO+prevC)/2,high=Math.max(h,open,close),low=Math.min(l,open,close);prevO=open;prevC=close;return{time,open,high,low,close}})}
 function kama(c,n=10,f=2,s=30){const fs=2/(f+1),ss=2/(s+1),o=new Array(c.length).fill(null);if(c.length<=n)return o;o[n]=c[n];
  for(let i=n+1;i<c.length;i++){const d=Math.abs(c[i]-c[i-n]);let v=0;for(let j=i-n+1;j<=i;j++)v+=Math.abs(c[j]-c[j-1]);const er=v?d/v:0,sc=(er*(fs-ss)+ss)**2;o[i]=o[i-1]+sc*(c[i]-o[i-1])}return o}
