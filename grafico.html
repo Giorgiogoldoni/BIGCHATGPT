@@ -29,7 +29,8 @@ body{padding-bottom:76px!important}
 const $=id=>document.getElementById(id),T=new URLSearchParams(location.search).get("t")||"";
 const TV={".MI":"MIL:",".DE":"XETR:",".PA":"EURONEXT:",".L":"LSE:"},fix=s=>s.replace(/'/g,"’");
 let C,S,on={},series,markers,showArrows=true;
-const VERSION="723f174",fetchJSON=url=>{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);return fetch(url+"?v="+VERSION,{cache:"no-store",signal:ctl.signal}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status+" · "+url);return r.json()}).finally(()=>clearTimeout(timer)};\nPromise.all([fetchJSON("data/sistemi.json"),fetchJSON("data/charts/"+T.replace(".","_")+".json")]).then(([systems,c])=>{
+const VERSION="723f174",fetchJSON=url=>{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);return fetch(url+"?v="+VERSION,{cache:"no-store",signal:ctl.signal}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status+" · "+url);return r.json()}).finally(()=>clearTimeout(timer)};
+Promise.all([fetchJSON("data/sistemi.json"),fetchJSON("data/charts/"+T.replace(".","_")+".json")]).then(([systems,c])=>{
  C=c;S=systems;S.forEach(s=>on[s.id]=true);
  $("nome").textContent=fix(c.n)+" ("+c.t+")";$("meta").textContent=c.b+" · ISIN "+c.i+" · ultima barra "+c.u+" · dati generati "+c.gen;
  const l=c.d[c.d.length-1],p=c.d[c.d.length-2],v=(l[4]/p[4]-1)*100;$("px").textContent=l[4].toFixed(2);$("var").textContent=(v>=0?"+":"")+v.toFixed(2)+"%";$("var").className=v<0?"neg":"pos";
@@ -51,7 +52,8 @@ const VERSION="723f174",fetchJSON=url=>{const ctl=new AbortController(),timer=se
  const VE="rgba(34,197,94,.35)",RO="rgba(239,68,68,.35)",bA=cloudBand(ch,series,tm,cd.k100,cd.cloud,i=>cd.td[i]>0?VE:RO),bB=cloudBand(ch,series,tm,cd.cloud,cd.cma,i=>cd.cloud[i]>cd.cma[i]?VE:RO);
  try{series.attachPrimitive(bA);series.attachPrimitive(bB)}catch(e){}
  $("cloud").onchange=()=>{const v=$("cloud").checked;[c1,c2,c3].forEach(x=>x.applyOptions({visible:v}));bA.setVisible(v);bB.setVisible(v)};
- ch.timeScale().fitContent();\n renderRRG(c.rrg);
+ ch.timeScale().fitContent();
+ renderRRG(c.rrg);
  $("arrows").onclick=()=>{showArrows=!showArrows;$("arrows").textContent=showArrows?"Nascondi tutte le frecce":"Mostra tutte le frecce";mark()};
  new ResizeObserver(()=>{ch.applyOptions({width:$("ch").clientWidth});if(C)renderRRG(C.rrg)}).observe($("ch"));mark();list()
 }).catch(e=>{$("nome").textContent="Errore caricamento "+T;$("meta").textContent="Impossibile caricare i dati: "+(e?.message||e)+" · ricarica la pagina";$("rrgmeta").textContent="Caricamento dati fallito";console.error("BIG chart load:",e)});
