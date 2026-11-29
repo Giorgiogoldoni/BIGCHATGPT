@@ -51,7 +51,7 @@ Promise.all([fetch("data/index.json").then(r=>r.json()),fetch("data/charts/"+T.r
  const VE="rgba(34,197,94,.35)",RO="rgba(239,68,68,.35)",bA=cloudBand(ch,series,tm,cd.k100,cd.cloud,i=>cd.td[i]>0?VE:RO),bB=cloudBand(ch,series,tm,cd.cloud,cd.cma,i=>cd.cloud[i]>cd.cma[i]?VE:RO);
  try{series.attachPrimitive(bA);series.attachPrimitive(bB)}catch(e){}
  $("cloud").onchange=()=>{const v=$("cloud").checked;[c1,c2,c3].forEach(x=>x.applyOptions({visible:v}));bA.setVisible(v);bB.setVisible(v)};
- ch.timeScale().fitContent();
+ ch.timeScale().fitContent();\n renderRRG(c.rrg);
  $("arrows").onclick=()=>{showArrows=!showArrows;$("arrows").textContent=showArrows?"Nascondi tutte le frecce":"Mostra tutte le frecce";mark()};
  new ResizeObserver(()=>{ch.applyOptions({width:$("ch").clientWidth});if(C)renderRRG(C.rrg)}).observe($("ch"));mark();list()
 }).catch(()=>$("nome").textContent="Dati non trovati per "+T);
