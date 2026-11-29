@@ -29,7 +29,7 @@ body{padding-bottom:76px!important}
 const $=id=>document.getElementById(id),T=new URLSearchParams(location.search).get("t")||"";
 const TV={".MI":"MIL:",".DE":"XETR:",".PA":"EURONEXT:",".L":"LSE:"},fix=s=>s.replace(/'/g,"’");
 let C,S,on={},series,markers,showArrows=true;
-Promise.all([fetch("data/index.json").then(r=>r.json()),fetch("data/charts/"+T.replace(".","_")+".json").then(r=>r.json())]).then(([ix,c])=>{
+const VERSION="128b6fc",fetchJSON=url=>fetch(url+"?v="+VERSION,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status+" · "+url);return r.json()});\nPromise.all([fetchJSON("data/index.json"),fetchJSON("data/charts/"+T.replace(".","_")+".json")]).then(([ix,c])=>{
  C=c;S=ix.sistemi;S.forEach(s=>on[s.id]=true);
  $("nome").textContent=fix(c.n)+" ("+c.t+")";$("meta").textContent=c.b+" · ISIN "+c.i+" · ultima barra "+c.u+" · dati generati "+c.gen;
  const l=c.d[c.d.length-1],p=c.d[c.d.length-2],v=(l[4]/p[4]-1)*100;$("px").textContent=l[4].toFixed(2);$("var").textContent=(v>=0?"+":"")+v.toFixed(2)+"%";$("var").className=v<0?"neg":"pos";
@@ -54,7 +54,7 @@ Promise.all([fetch("data/index.json").then(r=>r.json()),fetch("data/charts/"+T.r
  ch.timeScale().fitContent();\n renderRRG(c.rrg);
  $("arrows").onclick=()=>{showArrows=!showArrows;$("arrows").textContent=showArrows?"Nascondi tutte le frecce":"Mostra tutte le frecce";mark()};
  new ResizeObserver(()=>{ch.applyOptions({width:$("ch").clientWidth});if(C)renderRRG(C.rrg)}).observe($("ch"));mark();list()
-}).catch(()=>$("nome").textContent="Dati non trovati per "+T);
+}).catch(e=>{$("nome").textContent="Errore caricamento "+T;$("meta").textContent="Impossibile caricare i dati: "+(e?.message||e)+" · ricarica la pagina";$("rrgmeta").textContent="Caricamento dati fallito";console.error("BIG chart load:",e)});
 function renderRRG(r){
  const canvas=$("rrg"),ctx=canvas.getContext("2d"),box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
  canvas.width=box.width*dpr;canvas.height=box.height*dpr;ctx.scale(dpr,dpr);
