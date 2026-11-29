@@ -75,6 +75,35 @@ def scarica(tickers):
     return out
 
 
+def rrg_per_ticker(asset, benchmark):
+    """RRG settimanale approssimato vs ACWI e predictor lineare 4 settimane."""
+    if asset is None or benchmark is None or len(asset) < 260 or len(benchmark) < 260:
+        return None
+    a = asset["Close"].resample("W-FRI").last().dropna()
+    b = benchmark["Close"].resample("W-FRI").last().dropna()
+    df = pd.concat([a.rename("asset"), b.rename("bench")], axis=1).dropna()
+    if len(df) < 80: return None
+    ratio = df.asset / df.bench
+    roc12 = ratio / ratio.shift(12) - 1
+    base = roc12.rolling(52, min_periods=26).mean()
+    sd = roc12.rolling(52, min_periods=26).std()
+    rs = 100 + 5 * ((roc12 - base) / sd.replace(0, float("nan")))
+    delta = rs - rs.shift(4)
+    dstd = delta.rolling(52, min_periods=26).std()
+    mom = 100 + 5 * (delta / dstd.replace(0, float("nan")))
+    vals = pd.DataFrame({"rs": rs, "mom": mom}).dropna().tail(16)
+    if len(vals) < 6: return None
+    points = [[round(float(x), 2), round(float(y), 2)] for x, y in vals.values]
+    tail = vals.tail(4).values
+    dx = float(tail[-1, 0] - tail[0, 0]) / 3
+    dy = float(tail[-1, 1] - tail[0, 1]) / 3
+    forecast = [[round(float(tail[-1, 0] + dx * k), 2), round(float(tail[-1, 1] + dy * k), 2)] for k in range(1, 5)]
+    lastx, lasty = points[-1]
+    quadrant = "Leading" if lastx >= 100 and lasty >= 100 else "Improving" if lastx < 100 and lasty >= 100 else "Weakening" if lastx >= 100 and lasty < 100 else "Lagging"
+    return {"benchmark":"ACWI","date":vals.index[-1].strftime("%Y-%m-%d"),"trail":points,"predictor":forecast,"rs":lastx,"mom":lasty,"quadrant":quadrant,
+            "method":"RRG approssimato: RS normalizzato su ROC relativo 12 settimane; momentum su variazione 4 settimane. Predictor lineare delle ultime 4 settimane; non è modello JdK."}
+
+
 def scrivi(universo, dati):
     CH.mkdir(parents=True, exist_ok=True)
     gen = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -111,7 +140,7 @@ def scrivi(universo, dati):
         r = lambda x: round(float(x), 4)
         ch = dict(t=u["t"], n=u["n"], i=u["i"], b=u["b"], gen=gen, u=ult,
             d=[[str(i.date()), r(a), r(b), r(c), r(e_)] for i, (a, b, c, e_) in zip(d.index, d[["Open", "High", "Low", "Close"]].values)],
-            ev=[list(e) for e in ev], tr=meta["tr"])
+            ev=[list(e) for e in ev], tr=meta["tr"], rrg=rrg_per_ticker(full, dati.get("ACWI")))
         (CH / (u["t"].replace(".", "_") + ".json")).write_text(json.dumps(ch, separators=(",", ":")), encoding="utf-8")
         r_m = M.riga(u, d, ev, meta["tr"])
         if r_m: merc_rows.append(r_m)
@@ -162,5 +191,5 @@ if __name__ == "__main__":
     uni = seleziona(carica_universo())
     (DATA / "universo.json").write_text(json.dumps(uni, ensure_ascii=False), encoding="utf-8")
     print("universo:", len(uni), "(.MI %d, iShares .DE %d)" % (sum(x["b"] == "Borsa Italiana" for x in uni), sum(x["b"] == "Xetra" for x in uni)))
-    scrivi(uni, scarica([x["t"] for x in uni]))
+    scrivi(uni, scarica(sorted(set([x["t"] for x in uni] + ["ACWI"]))))
     if not CLASSIFICA: recupera_classifica()
