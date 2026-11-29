@@ -29,8 +29,8 @@ body{padding-bottom:76px!important}
 const $=id=>document.getElementById(id),T=new URLSearchParams(location.search).get("t")||"";
 const TV={".MI":"MIL:",".DE":"XETR:",".PA":"EURONEXT:",".L":"LSE:"},fix=s=>s.replace(/'/g,"’");
 let C,S,on={},series,markers,showArrows=true;
-const VERSION="128b6fc",fetchJSON=url=>fetch(url+"?v="+VERSION,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status+" · "+url);return r.json()});\nPromise.all([fetchJSON("data/index.json"),fetchJSON("data/charts/"+T.replace(".","_")+".json")]).then(([ix,c])=>{
- C=c;S=ix.sistemi;S.forEach(s=>on[s.id]=true);
+const VERSION="723f174",fetchJSON=url=>{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);return fetch(url+"?v="+VERSION,{cache:"no-store",signal:ctl.signal}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status+" · "+url);return r.json()}).finally(()=>clearTimeout(timer)};\nPromise.all([fetchJSON("data/sistemi.json"),fetchJSON("data/charts/"+T.replace(".","_")+".json")]).then(([systems,c])=>{
+ C=c;S=systems;S.forEach(s=>on[s.id]=true);
  $("nome").textContent=fix(c.n)+" ("+c.t+")";$("meta").textContent=c.b+" · ISIN "+c.i+" · ultima barra "+c.u+" · dati generati "+c.gen;
  const l=c.d[c.d.length-1],p=c.d[c.d.length-2],v=(l[4]/p[4]-1)*100;$("px").textContent=l[4].toFixed(2);$("var").textContent=(v>=0?"+":"")+v.toFixed(2)+"%";$("var").className=v<0?"neg":"pos";
  const suf=Object.keys(TV).find(k=>c.t.endsWith(k));$("tv").href="https://www.tradingview.com/chart/?symbol="+encodeURIComponent((TV[suf]||"")+c.t.replace(suf||"@@",""));
