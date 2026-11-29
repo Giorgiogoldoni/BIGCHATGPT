@@ -29,7 +29,7 @@ body{padding-bottom:76px!important}
 const $=id=>document.getElementById(id),T=new URLSearchParams(location.search).get("t")||"";
 const TV={".MI":"MIL:",".DE":"XETR:",".PA":"EURONEXT:",".L":"LSE:"},fix=s=>s.replace(/'/g,"’");
 let C,S,on={},series,markers,showArrows=true;
-const VERSION="723f174",fetchJSON=url=>{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);return fetch(url+"?v="+VERSION,{cache:"no-store",signal:ctl.signal}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status+" · "+url);return r.json()}).finally(()=>clearTimeout(timer)};
+const VERSION="723f174",fetchJSON=url=>{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);return fetch(url+"?v="+VERSION,{cache:"no-store",signal:ctl.signal}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status+" · "+url);return r.json()}).finally(()=>clearTimeout(timer))};
 Promise.all([fetchJSON("data/sistemi.json"),fetchJSON("data/charts/"+T.replace(".","_")+".json")]).then(([systems,c])=>{
  C=c;S=systems;S.forEach(s=>on[s.id]=true);
  $("nome").textContent=fix(c.n)+" ("+c.t+")";$("meta").textContent=c.b+" · ISIN "+c.i+" · ultima barra "+c.u+" · dati generati "+c.gen;
