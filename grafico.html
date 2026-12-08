@@ -8,7 +8,7 @@ body{margin:0;background:#fff;color:#1a1a1a;font:14px/1.4 system-ui,-apple-syste
 h1{margin:0;font-size:20px}.sub{color:#666;font-size:12px}.px{font-size:22px;font-weight:600}.neg{color:#c0392b}.pos{color:#1e8449}
 button,a.b{font:inherit;padding:6px 10px;border:1px solid #c9ccd1;border-radius:6px;background:#fff;cursor:pointer;color:#1a1a1a;text-decoration:none}button:hover,a.b:hover{background:#f3f4f6}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#ch{height:460px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-label{display:flex;gap:6px;align-items:center;font-size:13px;margin-right:8px;padding:5px 7px;border:1px solid #e1e5eb;border-radius:7px}label input{width:16px;height:16px}#ch{width:100%;min-height:360px}.rrgbox{height:400px;position:relative;width:100%}#rrg{width:100%;height:100%;display:block}table{border-collapse:collapse;width:100%}th,td{padding:5px 8px;border-bottom:1px solid #eceef1;text-align:left;white-space:nowrap}th{border-bottom:2px solid #d5d8dd}.w{overflow-x:auto}
+label{display:flex;gap:6px;align-items:center;font-size:13px;margin-right:8px;padding:5px 7px;border:1px solid #e1e5eb;border-radius:7px}label input{width:16px;height:16px}.health{margin-top:8px;padding:9px 11px;border:1px solid #dfe4ea;border-radius:8px;background:#fafbfc;font-size:12px;color:#344054}.health strong{color:#111827}.health .bad{color:#b42318;font-weight:600}.health .good{color:#16703c;font-weight:600}#ch{width:100%;min-height:360px}.rrgbox{height:400px;position:relative;width:100%}#rrg{width:100%;height:100%;display:block}table{border-collapse:collapse;width:100%}th,td{padding:5px 8px;border-bottom:1px solid #eceef1;text-align:left;white-space:nowrap}th{border-bottom:2px solid #d5d8dd}.w{overflow-x:auto}
 
 /* Navigazione inferiore condivisa */
 body{padding-bottom:76px!important}
@@ -17,7 +17,7 @@ body{padding-bottom:76px!important}
 .big-nav a.active{background:#e8eefc;color:#174ea6!important}
 </style></head><body>
 <div class="p"><a class="b" href="index.html">← Elenco</a></div>
-<div class="p" style="padding-top:0"><h1 id="nome">Caricamento…</h1><div class="sub" id="meta"></div><div><span class="px" id="px"></span> <span id="var"></span></div></div>
+<div class="p" style="padding-top:0"><h1 id="nome">Caricamento…</h1><div class="sub" id="meta"></div><div class="health" id="health">Controllo automatico dati in caricamento…</div><div><span class="px" id="px"></span> <span id="var"></span></div></div>
 <div class="p row" id="sis"></div>
 <div class="p row" style="padding-top:0"><button id="arrows">Nascondi tutte le frecce</button><span class="sub">Mostra o nasconde insieme tutti i segnali sul grafico</span></div>
 <div class="p" style="padding-top:0"><div class="sub" style="margin-bottom:5px;font-weight:600">INDICATORI (disattivati all’apertura)</div><div class="row"><label><input type="checkbox" id="kama"><i class="dot" style="background:#f59e0b"></i>KAMA core (10, 2, 30)</label><label><input type="checkbox" id="don"><i class="dot" style="background:#64748b"></i>Canale di Donchian (20 barre)</label><label><input type="checkbox" id="cloud"><i class="dot" style="background:#22c55e"></i>KAMA Cloud (nuvola, solo grafico)</label></div></div>
@@ -31,7 +31,7 @@ const TV={".MI":"MIL:",".DE":"XETR:",".PA":"EURONEXT:",".L":"LSE:"},fix=s=>s.rep
 let C,S,on={},series,markers,showArrows=true;
 const VERSION="723f174",fetchJSON=url=>{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);return fetch(url+"?v="+VERSION,{cache:"no-store",signal:ctl.signal}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status+" · "+url);return r.json()}).finally(()=>clearTimeout(timer))};
 Promise.all([fetchJSON("data/sistemi.json"),fetchJSON("data/charts/"+T.replace(".","_")+".json")]).then(([systems,c])=>{
- C=c;S=systems;S.forEach(s=>on[s.id]=true);
+ C=c;S=systems;S.forEach(s=>on[s.id]=true);fetchJSON("data/health.json").then(h=>renderHealth(h,T)).catch(()=>{$("health").textContent="Controllo automatico non disponibile: file health.json mancante."});
  $("nome").textContent=fix(c.n)+" ("+c.t+")";$("meta").textContent=c.b+" · ISIN "+c.i+" · ultima barra "+c.u+" · dati generati "+c.gen;
  const l=c.d[c.d.length-1],p=c.d[c.d.length-2],v=(l[4]/p[4]-1)*100;$("px").textContent=l[4].toFixed(2);$("var").textContent=(v>=0?"+":"")+v.toFixed(2)+"%";$("var").className=v<0?"neg":"pos";
  const suf=Object.keys(TV).find(k=>c.t.endsWith(k));$("tv").href="https://www.tradingview.com/chart/?symbol="+encodeURIComponent((TV[suf]||"")+c.t.replace(suf||"@@",""));
@@ -57,6 +57,21 @@ Promise.all([fetchJSON("data/sistemi.json"),fetchJSON("data/charts/"+T.replace("
  $("arrows").onclick=()=>{showArrows=!showArrows;$("arrows").textContent=showArrows?"Nascondi tutte le frecce":"Mostra tutte le frecce";mark()};
  new ResizeObserver(()=>{ch.applyOptions({width:$("ch").clientWidth});if(C)renderRRG(C.rrg)}).observe($("ch"));mark();list()
 }).catch(e=>{$("nome").textContent="Errore caricamento "+T;$("meta").textContent="Impossibile caricare i dati: "+(e?.message||e)+" · ricarica la pagina";$("rrgmeta").textContent="Caricamento dati fallito";console.error("BIG chart load:",e)});
+function renderHealth(h,ticker){
+ const x=(h.tickers||[]).find(z=>z.ticker===ticker),el=$("health");
+ if(!x){el.textContent="Controllo automatico: ticker non presente nell'audit.";return}
+ const status=x.status==="OK"?"OK":"ANOMALIA";
+ const cls=x.status==="OK"?"good":"bad";
+ const rrg=x.rrg_date||"mancante";
+ const file=x.file_generated||"mancante";
+ const quote=x.quote_date||"mancante";
+ const global=h.rrg_global_status||"non disponibile";
+ const problems=(x.problems||[]).join("; ");
+ el.innerHTML='<strong>CONTROLLO DATI · '+status+'</strong> · Ultima quotazione: '+quote+
+  ' · File generato: '+file+' · Ultima elaborazione RRG: '+rrg+
+  ' · RRG globale: '+global+' · Universo: '+h.ok_count+'/'+h.checked_count+' OK'+
+  (problems?' · <span class="bad">'+problems+'</span>':' · <span class="good">nessuna anomalia rilevata</span>');
+}
 function renderRRG(r){
  const canvas=$("rrg"),ctx=canvas.getContext("2d"),box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
  canvas.width=box.width*dpr;canvas.height=box.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
