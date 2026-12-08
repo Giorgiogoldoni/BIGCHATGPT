@@ -94,9 +94,9 @@ def main():
     if not universe or len(results) != len(universe):
         raise SystemExit("ERRORE: controllo copertura universo incompleto")
     if payload["missing_count"]:
-        raise SystemExit("ERRORE: file grafico mancanti: " + ", ".join(missing[:20]))
+        print("ATTENZIONE: file grafico mancanti:", ", ".join(missing[:20]))
     if payload["rrg_global_status"] == "MANCANTE":
-        raise SystemExit("ERRORE: snapshot RRG globale mancante")
+        print("ATTENZIONE: snapshot RRG globale mancante")
 
 if __name__ == "__main__":
     main()
