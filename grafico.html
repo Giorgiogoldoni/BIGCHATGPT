@@ -68,7 +68,7 @@ function renderHealth(h,ticker){
  const global=h.rrg_global_status||"non disponibile";
  const problems=(x.problems||[]).join("; ");
  el.innerHTML='<strong>CONTROLLO DATI · '+status+'</strong> · Ultima quotazione: '+quote+
-  ' · File generato: '+file+' · Ultima elaborazione RRG: '+rrg+
+  ' · File generato: '+file+' · Ultimo punto settimanale RRG: '+rrg+' · Calcolo RRG: '+(x.rrg_generated||'mancante')+
   ' · RRG globale: '+global+' · Universo: '+h.ok_count+'/'+h.checked_count+' OK'+
   (problems?' · <span class="bad">'+problems+'</span>':' · <span class="good">nessuna anomalia rilevata</span>');
 }
