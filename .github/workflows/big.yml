@@ -63,6 +63,9 @@ jobs:
       - name: Regole PDF
         run: python make_pdf.py
         working-directory: scripts
+      - name: Controllo automatico freschezza dati e RRG
+        run: python health_check.py
+        working-directory: scripts
       - name: Prepara il sito
         run: |
           mkdir _site
