@@ -59,19 +59,35 @@ Promise.all([fetchJSON("data/sistemi.json"),fetchJSON("data/charts/"+T.replace("
 }).catch(e=>{$("nome").textContent="Errore caricamento "+T;$("meta").textContent="Impossibile caricare i dati: "+(e?.message||e)+" · ricarica la pagina";$("rrgmeta").textContent="Caricamento dati fallito";console.error("BIG chart load:",e)});
 function renderRRG(r){
  const canvas=$("rrg"),ctx=canvas.getContext("2d"),box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
- canvas.width=box.width*dpr;canvas.height=box.height*dpr;ctx.scale(dpr,dpr);
+ canvas.width=box.width*dpr;canvas.height=box.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
  const w=box.width,h=box.height,p=38,min=90,max=110;
  const X=v=>p+(v-min)/(max-min)*(w-2*p),Y=v=>h-p-(v-min)/(max-min)*(h-2*p);
  if(!r||!r.trail||r.trail.length<2){$("rrgmeta").textContent=T==="ACWI"?"ACWI è il benchmark: RRG relativo a sé stesso non significativo.":"RRG non disponibile: storico insufficiente o dati ACWI mancanti.";return}
- $("rrgmeta").textContent=r.date+" · "+r.quadrant+" · RS-Ratio "+r.rs.toFixed(2)+" · RS-Momentum "+r.mom.toFixed(2);
+ const trail=r.trail,current=trail[trail.length-1],forecast=r.predictor||[];
+ const fmt=v=>Number(v).toFixed(2);
+ $("rrgmeta").textContent=r.date+" · "+r.quadrant+" · Posizione attuale: RS-Ratio "+fmt(current[0])+" / RS-Momentum "+fmt(current[1])+" · Predictor +4W";
  ctx.fillStyle="#f1fbf6";ctx.fillRect(X(100),p,w-p-X(100),Y(100)-p);ctx.fillStyle="#f3f8ff";ctx.fillRect(p,p,X(100)-p,Y(100)-p);ctx.fillStyle="#fff9ed";ctx.fillRect(X(100),Y(100),w-p-X(100),h-p-Y(100));ctx.fillStyle="#fff4f5";ctx.fillRect(p,Y(100),X(100)-p,h-p-Y(100));
  ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(100),p);ctx.lineTo(X(100),h-p);ctx.moveTo(p,Y(100));ctx.lineTo(w-p,Y(100));ctx.stroke();
  ctx.fillStyle="#64748b";ctx.font="11px system-ui";ctx.fillText("IMPROVING",p+5,p+14);ctx.fillText("LEADING",w-p-52,p+14);ctx.fillText("LAGGING",p+5,h-p-6);ctx.fillText("WEAKENING",w-p-76,h-p-6);ctx.fillText("RS-Ratio →",w/2-28,h-7);ctx.save();ctx.translate(14,h/2);ctx.rotate(-Math.PI/2);ctx.fillText("RS-Momentum →",0,0);ctx.restore();
- const trail=r.trail;ctx.strokeStyle="#0068a8";ctx.lineWidth=2;ctx.beginPath();trail.forEach((v,i)=>i?ctx.lineTo(X(v[0]),Y(v[1])):ctx.moveTo(X(v[0]),Y(v[1])));ctx.stroke();
- trail.forEach((v,i)=>{ctx.fillStyle="#0068a8";ctx.globalAlpha=.25+.75*(i/(trail.length-1));ctx.beginPath();ctx.arc(X(v[0]),Y(v[1]),i===trail.length-1?5:3,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
- const f=r.predictor||[],start=trail[trail.length-1];let prev=[X(start[0]),Y(start[1])];
- f.forEach((v,i)=>{const cur=[X(v[0]),Y(v[1])];ctx.strokeStyle="#0068a8";ctx.globalAlpha=.45-.075*i;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(prev[0],prev[1]);ctx.lineTo(cur[0],cur[1]);ctx.stroke();ctx.fillStyle="#0068a8";ctx.beginPath();ctx.arc(cur[0],cur[1],3,0,Math.PI*2);ctx.fill();prev=cur});
- if(f.length){const a=[X(f[f.length-2][0]),Y(f[f.length-2][1])],b=[X(f[f.length-1][0]),Y(f[f.length-1][1])];ctx.globalAlpha=.7;ctx.strokeStyle="#0068a8";ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-9*Math.cos(ang-.5),b[1]-9*Math.sin(ang-.5));ctx.lineTo(b[0]-9*Math.cos(ang+.5),b[1]-9*Math.sin(ang+.5));ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.font="bold 11px system-ui";ctx.fillText("+4W",b[0]+7,b[1]-7)}
+ // Storico: blu
+ ctx.strokeStyle="#1769aa";ctx.lineWidth=2;ctx.beginPath();trail.forEach((v,i)=>i?ctx.lineTo(X(v[0]),Y(v[1])):ctx.moveTo(X(v[0]),Y(v[1])));ctx.stroke();
+ trail.forEach((v,i)=>{ctx.fillStyle="#1769aa";ctx.globalAlpha=.25+.75*(i/(trail.length-1));ctx.beginPath();ctx.arc(X(v[0]),Y(v[1]),i===trail.length-1?3:2.7,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
+ // Punto attuale: mirino + doppio bordo e coordinate esatte
+ const cx=X(current[0]),cy=Y(current[1]);
+ ctx.save();ctx.setLineDash([3,4]);ctx.strokeStyle="#111827";ctx.globalAlpha=.65;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx,p);ctx.lineTo(cx,h-p);ctx.moveTo(p,cy);ctx.lineTo(w-p,cy);ctx.stroke();ctx.restore();
+ ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle="#111827";ctx.stroke();
+ ctx.beginPath();ctx.arc(cx,cy,3.8,0,Math.PI*2);ctx.fillStyle="#1769aa";ctx.fill();
+ const label="OGGI  "+fmt(current[0])+" / "+fmt(current[1]);ctx.font="bold 11px system-ui";const tw=ctx.measureText(label).width,lx=Math.min(w-p-tw-10,Math.max(p+2,cx+11)),ly=Math.max(p+26,Math.min(h-p-10,cy-12));
+ ctx.fillStyle="rgba(255,255,255,.94)";ctx.fillRect(lx-4,ly-13,tw+8,17);ctx.fillStyle="#111827";ctx.fillText(label,lx,ly);
+ // Predictor +4 settimane: magenta, tratteggio e rombi per distinguerlo dallo storico
+ if(forecast.length){
+  let prev=[cx,cy];ctx.save();ctx.strokeStyle="#c026d3";ctx.lineWidth=2.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(prev[0],prev[1]);
+  forecast.forEach(v=>{const q=[X(v[0]),Y(v[1])];ctx.lineTo(q[0],q[1]);prev=q});ctx.stroke();ctx.setLineDash([]);
+  forecast.forEach((v,i)=>{const qx=X(v[0]),qy=Y(v[1]);ctx.fillStyle="#c026d3";ctx.beginPath();ctx.moveTo(qx,qy-4.5);ctx.lineTo(qx+4.5,qy);ctx.lineTo(qx,qy+4.5);ctx.lineTo(qx-4.5,qy);ctx.closePath();ctx.fill()});
+  const end=forecast[forecast.length-1],ex=X(end[0]),ey=Y(end[1]);ctx.fillStyle="#a21caf";ctx.font="bold 11px system-ui";ctx.fillText("+4W",Math.min(w-p-26,ex+8),Math.max(p+12,ey-8));ctx.restore();
+ }
+ // Legenda esplicita
+ ctx.font="11px system-ui";ctx.fillStyle="#1769aa";ctx.fillText("● Storico",p+4,h-20);ctx.fillStyle="#111827";ctx.fillText("◉ Punto attuale",p+75,h-20);ctx.fillStyle="#c026d3";ctx.fillText("◆ Predictor +4W",p+185,h-20);
 }
 function heikinAshi(rows){let prevO=null,prevC=null;return rows.map(r=>{const [time,o,h,l,c]=r,close=(o+h+l+c)/4,open=prevO==null?(o+c)/2:(prevO+prevC)/2,high=Math.max(h,open,close),low=Math.min(l,open,close);prevO=open;prevC=close;return{time,open,high,low,close}})}
 function kama(c,n=10,f=2,s=30){const fs=2/(f+1),ss=2/(s+1),o=new Array(c.length).fill(null);if(c.length<=n)return o;o[n]=c[n];
