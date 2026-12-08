@@ -40,7 +40,7 @@ def main():
             missing.append(ticker)
             results.append({"ticker": ticker, "status": "MANCANTE", "quote_date": None,
                             "file_generated": None, "file_age_days": None,
-                            "rrg_date": None, "rrg_status": "MANCANTE"})
+                            "rrg_date": None, "rrg_generated": rrg_generated, "rrg_status": "MANCANTE"})
             continue
         try:
             chart = json.loads(path.read_text(encoding="utf-8"))
@@ -71,11 +71,11 @@ def main():
             results.append({"ticker": ticker, "status": status, "quote_date": quote_date,
                             "quote_age_days": age_days(quote_date), "file_generated": file_generated,
                             "file_age_days": file_age, "rrg_date": rrg_date,
-                            "rrg_status": rrg_status, "problems": problems})
+                            "rrg_status": rrg_status, "rrg_generated": rrg_generated, "problems": problems})
         except Exception as exc:
             results.append({"ticker": ticker, "status": "ERRORE", "quote_date": None,
                             "file_generated": None, "file_age_days": None,
-                            "rrg_date": None, "rrg_status": "ERRORE",
+                            "rrg_date": None, "rrg_generated": rrg_generated, "rrg_status": "ERRORE",
                             "problems": [str(exc)[:180]]})
     errors = [x for x in results if x["status"] != "OK"]
     payload = {
