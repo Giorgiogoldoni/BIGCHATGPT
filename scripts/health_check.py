@@ -81,7 +81,7 @@ def main():
     payload = {
         "generated": NOW.strftime("%Y-%m-%d %H:%M UTC"),
         "thresholds": {"quote_stale_days": 5, "file_stale_days": 1.5, "rrg_stale_days": 10},
-        "rrg_generated": rrg_generated,
+        "rrg_snapshot_generated": rrg_generated,
         "rrg_global_status": "MANCANTE" if not rrg_generated else ("VECCHIO" if rrg_age is None or rrg_age > 1.5 else "OK"),
         "universe_count": len(universe), "checked_count": len(results),
         "ok_count": len(results) - len(errors), "error_count": len(errors),
