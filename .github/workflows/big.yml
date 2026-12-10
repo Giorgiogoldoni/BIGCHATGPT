@@ -1,3 +1,4 @@
+# Email report: priorita' Global, segnali BIG e classificazione BUY3/BUY2/BUY1.
 name: Aggiorna BIGCHATGPT
 # Invio del bollettino: workflow email-report.yml, attivato al completamento del run.
 
