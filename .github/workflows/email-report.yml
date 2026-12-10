@@ -83,6 +83,50 @@ jobs:
                   "",
                   "SELEZIONI E MOTIVAZIONI",
               ]
+
+              # Universo Global: monitoraggio separato dalle sei aree geografiche.
+              def append_monitor_section(title, rows, empty_text):
+                  lines.extend(["", f"{title} ({len(rows)})"])
+                  if not rows:
+                      lines.append(empty_text)
+                      return
+                  for row in rows:
+                      ticker = row.get("ticker") or "n.d."
+                      trend = row.get("trend") or "n.d."
+                      rel = row.get("trend_rs") or "n.d."
+                      level = row.get("buy_level") or "n.d."
+                      if level == "BUY3":
+                          reading = "Configurazione positiva con livello BUY: verificare comunque tutti i filtri operativi."
+                      elif level in ("BUY2", "BUY1"):
+                          reading = f"Segnale anticipatore {level}: non equivale a BUY3; attendere conferme."
+                      elif trend == "ROSSO" and rel == "ROSSO":
+                          reading = "Trend e forza relativa deboli: evitare nuovi ingressi."
+                      elif trend == "VERDE" and rel == "VERDE":
+                          reading = "Trend e forza relativa positivi, ma manca una conferma completa di acquisto."
+                      else:
+                          reading = f"Segnali non concordi: trend {trend}, forza relativa {rel}, livello {level}."
+                      lines.append(
+                          f"- {ticker} — {row.get('name') or ticker}"
+                          f" | Score {row.get('score', 'n.d.')}"
+                          f" | Trend {trend} | RS {rel} | Livello {level}"
+                      )
+                      lines.append(f"  Lettura: {reading}")
+                      lines.append(
+                          f"  Dati: perf. 7 sedute {row.get('perf7', 'n.d.')}%; "
+                          f"30 sedute {row.get('perf30', 'n.d.')}%; RSI {row.get('rsi', 'n.d.')}; "
+                          f"ADX {row.get('adx', 'n.d.')}; stress {row.get('stress_score', 'n.d.')}"
+                      )
+
+              append_monitor_section(
+                  "PORTAFOGLIO GLOBALE — ETF azionari mondiali", data.get("global", []),
+                  "Feed ETF globali non disponibile: nessuna classificazione prodotta."
+              )
+              append_monitor_section(
+                  "FATTORI E STILI — monitoraggio separato", data.get("factors", []),
+                  "Nessun ETF fattoriale presente nel feed geografico."
+              )
+
+
               actions = {"ACQUISTARE": [], "BUY2 / BUY1 DA VALUTARE": [], "MANTENERE": [], "RIDURRE / EVITARE": [], "ATTENDERE": []}
               seen = set()
               for area in data.get("areas", []):
@@ -155,45 +199,20 @@ jobs:
                           f"ADX {row.get('adx', 'n.d.')}; stress {row.get('stress_score', 'n.d.')}"
                       )
 
-              # Universo Global: monitoraggio separato dalle sei aree geografiche.
-              def append_monitor_section(title, rows, empty_text):
-                  lines.extend(["", f"{title} ({len(rows)})"])
-                  if not rows:
-                      lines.append(empty_text)
-                      return
-                  for row in rows:
-                      ticker = row.get("ticker") or "n.d."
-                      trend = row.get("trend") or "n.d."
-                      rel = row.get("trend_rs") or "n.d."
-                      level = row.get("buy_level") or "n.d."
-                      if trend == "VERDE" and rel == "VERDE" and level == "BUY":
-                          reading = "Configurazione positiva con livello BUY: verificare comunque tutti i filtri operativi."
-                      elif trend == "ROSSO" and rel == "ROSSO":
-                          reading = "Trend e forza relativa deboli: evitare nuovi ingressi."
-                      elif trend == "VERDE" and rel == "VERDE":
-                          reading = "Trend e forza relativa positivi, ma manca una conferma completa di acquisto."
-                      else:
-                          reading = f"Segnali non concordi: trend {trend}, forza relativa {rel}, livello {level}."
-                      lines.append(
-                          f"- {ticker} — {row.get('name') or ticker}"
-                          f" | Score {row.get('score', 'n.d.')}"
-                          f" | Trend {trend} | RS {rel} | Livello {level}"
-                      )
-                      lines.append(f"  Lettura: {reading}")
-                      lines.append(
-                          f"  Dati: perf. 7 sedute {row.get('perf7', 'n.d.')}%; "
-                          f"30 sedute {row.get('perf30', 'n.d.')}%; RSI {row.get('rsi', 'n.d.')}; "
-                          f"ADX {row.get('adx', 'n.d.')}; stress {row.get('stress_score', 'n.d.')}"
-                      )
-
-              append_monitor_section(
-                  "PORTAFOGLIO GLOBALE — ETF azionari mondiali", data.get("global", []),
-                  "Nessun ETF Global presente nel feed geografico."
-              )
-              append_monitor_section(
-                  "FATTORI E STILI — monitoraggio separato", data.get("factors", []),
-                  "Nessun ETF fattoriale presente nel feed geografico."
-              )
+              # Il motore BIG è distinto dall'analisi geografica: qui si mostra attività, non si inventano direzioni BUY/SELL.
+              big_data = data.get("big", {}) or {}
+              recent = big_data.get("recent_signals", []) or []
+              lines += ["", "ATTIVITÀ DEL MOTORE BIGCHATGPT — SEPARATA DALLA GEOGRAFIA"]
+              lines.append(f"Universo BIG monitorato: {big_data.get('universe', 'n.d.')} ETF; segnali recenti registrati: {len(recent)}.")
+              if recent:
+                  for row in recent[:5]:
+                      lines.append(f"- {row.get('ticker', 'n.d.')} — {row.get('name') or row.get('ticker', 'n.d.')} | ultima attività {row.get('date', 'n.d.')} | eventi registrati {row.get('count', 'n.d.')}")
+              else:
+                  lines.append("Nessuna nuova attività del motore BIG disponibile nel bollettino.")
+              mr_data = (data.get("mean_reversion", {}) or {}).get("mr", {}) or {}
+              smr_data = (data.get("mean_reversion", {}) or {}).get("smr", {}) or {}
+              lines.append(f"Audit Mean Reversion: {mr_data.get('open', 0)} posizioni aperte, {mr_data.get('closed', 0)} chiuse.")
+              lines.append(f"Audit Smart Mean Reversion: {smr_data.get('open', 0)} posizioni aperte, {smr_data.get('closed', 0)} chiuse.")
 
               lines += [
                   "",
