@@ -87,7 +87,7 @@ def area_view(name, cfg, by_ticker):
     watch = [r for r in rows if r.get("buy_level") == "WATCH"]
     if buy:
         stance = "SEGNALI POSITIVI"
-        reason = "Almeno uno strumento combina BUY, trend verde e stress contenuto."
+        reason = "Almeno uno strumento soddisfa BUY3, trend e forza relativa verdi, filtri tecnici allineati e stress contenuto."
     elif rows and red / len(rows) >= 0.5:
         stance = "DIFESA"
         reason = "Prevalgono trend rossi: evitare anticipazioni e attendere stabilizzazione."
@@ -196,7 +196,7 @@ def build():
             "geography": "RAPTOR GEOGRAFIA: KAMA, Kaufman ER, Awesome Oscillator, SAR, Vortex, RVI, RSI, ADX, performance 7/30 sedute e stress flags.",
             "big": "BIGCHATGPT: segnali dei sistemi Trend, Momentum, Indicatori, Inversione e Breakout.",
             "top20": "Score tecnico 0–100 sui tre orizzonti 20/40/60 sedute; non è una previsione di rendimento.",
-            "decision": "Le etichette sono filtri tecnici descrittivi. BUY richiede livello BUY, trend e forza relativa VERDE, medie allineate, SAR/Vortex/RVI rialzisti e stress score ≤1; WATCH non equivale a comprare.",
+            "decision": "Le etichette sono filtri tecnici descrittivi. BUY3 richiede livello BUY3, trend e forza relativa VERDE, medie allineate, SAR/Vortex/RVI rialzisti e stress score ≤1; BUY2/BUY1 sono anticipatori e WATCH non equivale a comprare.",
         },
     }
     (DATA / "bollettino.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
