@@ -81,47 +81,65 @@ jobs:
                   data.get("risk_text", ""),
                   data.get("summary", ""),
                   "",
-                  "SELEZIONI E MOTIVAZIONI",
               ]
 
-              # Universo Global: monitoraggio separato dalle sei aree geografiche.
+              # Il portafoglio globale e i fattori sono sezioni autonome; la geografia viene dopo.
               def append_monitor_section(title, rows, empty_text):
+                  counts = {"BUY3": 0, "ANTICIPATORI": 0, "MANTENERE": 0, "EVITARE": 0, "ATTENDERE": 0}
                   lines.extend(["", f"{title} ({len(rows)})"])
                   if not rows:
                       lines.append(empty_text)
-                      return
+                      return counts
                   for row in rows:
                       ticker = row.get("ticker") or "n.d."
                       trend = row.get("trend") or "n.d."
                       rel = row.get("trend_rs") or "n.d."
                       level = row.get("buy_level") or "n.d."
-                      if level == "BUY3":
-                          reading = "Configurazione positiva con livello BUY: verificare comunque tutti i filtri operativi."
+                      stress = row.get("stress_score")
+                      strict_buy = (
+                          level == "BUY3" and trend == "VERDE" and rel == "VERDE"
+                          and row.get("mm_aligned") is True and row.get("sar_bullish") is True
+                          and row.get("vortex_bullish") is True and row.get("rvi_bullish") is True
+                          and isinstance(stress, (int, float)) and stress <= 1
+                      )
+                      if strict_buy:
+                          state = "BUY3 CONFERMATO"
+                          reading = "Tutti i filtri richiesti sono concordi: BUY3, trend/RS verdi, medie, SAR, Vortex e RVI rialzisti, stress contenuto."
+                          counts["BUY3"] += 1
                       elif level in ("BUY2", "BUY1"):
-                          reading = f"Segnale anticipatore {level}: non equivale a BUY3; attendere conferme."
+                          state = f"{level} ANTICIPATORE"
+                          reading = f"{level} è un segnale preliminare, non un acquisto confermato: attendere la confluenza dei filtri."
+                          counts["ANTICIPATORI"] += 1
                       elif trend == "ROSSO" and rel == "ROSSO":
-                          reading = "Trend e forza relativa deboli: evitare nuovi ingressi."
+                          state = "EVITARE NUOVI INGRESSI"
+                          reading = "Trend e forza relativa entrambi deboli; non è un ordine automatico di vendita."
+                          counts["EVITARE"] += 1
                       elif trend == "VERDE" and rel == "VERDE":
-                          reading = "Trend e forza relativa positivi, ma manca una conferma completa di acquisto."
+                          state = "MANTENERE / MONITORARE"
+                          reading = "Trend e forza relativa positivi, ma non sono soddisfatti tutti i filtri per un nuovo acquisto."
+                          counts["MANTENERE"] += 1
                       else:
+                          state = "ATTENDERE"
                           reading = f"Segnali non concordi: trend {trend}, forza relativa {rel}, livello {level}."
+                          counts["ATTENDERE"] += 1
                       lines.append(
                           f"- {ticker} — {row.get('name') or ticker}"
-                          f" | Score {row.get('score', 'n.d.')}"
+                          f" | {state} | Score {row.get('score', 'n.d.')}"
                           f" | Trend {trend} | RS {rel} | Livello {level}"
                       )
                       lines.append(f"  Lettura: {reading}")
                       lines.append(
                           f"  Dati: perf. 7 sedute {row.get('perf7', 'n.d.')}%; "
                           f"30 sedute {row.get('perf30', 'n.d.')}%; RSI {row.get('rsi', 'n.d.')}; "
-                          f"ADX {row.get('adx', 'n.d.')}; stress {row.get('stress_score', 'n.d.')}"
+                          f"ADX {row.get('adx', 'n.d.')}; stress {stress if stress is not None else 'n.d.'}"
                       )
+                  return counts
 
-              append_monitor_section(
+              global_counts = append_monitor_section(
                   "PORTAFOGLIO GLOBALE — ETF azionari mondiali", data.get("global", []),
                   "Feed ETF globali non disponibile: nessuna classificazione prodotta."
               )
-              append_monitor_section(
+              factor_counts = append_monitor_section(
                   "FATTORI E STILI — monitoraggio separato", data.get("factors", []),
                   "Nessun ETF fattoriale presente nel feed geografico."
               )
@@ -158,7 +176,7 @@ jobs:
                       elif trend == "VERDE" and rel == "VERDE":
                           label = "MANTENERE"
                           missing = []
-                          if row.get("buy_level") != "BUY": missing.append("manca un trigger BUY")
+                          if row.get("buy_level") != "BUY3": missing.append("manca un trigger BUY3")
                           if row.get("mm_aligned") is not True: missing.append("medie non allineate")
                           if row.get("sar_bullish") is not True: missing.append("SAR non rialzista")
                           if row.get("vortex_bullish") is not True: missing.append("Vortex non rialzista")
@@ -172,13 +190,16 @@ jobs:
 
               # Sintesi prioritaria: prima i segnali più forti, poi il dettaglio completo.
               lines += ["", "SINTESI OPERATIVA — PRIORITÀ DEL GIORNO"]
-              lines.append("- BUY3 confermati: " + str(len(actions["ACQUISTARE"])))
+              lines.append("Portafoglio globale: " + str(len(data.get("global", []))) + " ETF | BUY3 " + str(global_counts["BUY3"]) + " | anticipatori " + str(global_counts["ANTICIPATORI"]) + " | mantenere " + str(global_counts["MANTENERE"]) + " | evitare nuovi ingressi " + str(global_counts["EVITARE"]))
+              lines.append("Fattori e stili: " + str(len(data.get("factors", []))) + " ETF | BUY3 " + str(factor_counts["BUY3"]) + " | anticipatori " + str(factor_counts["ANTICIPATORI"]) + " | mantenere " + str(factor_counts["MANTENERE"]) + " | evitare nuovi ingressi " + str(factor_counts["EVITARE"]))
+              lines.append("- BUY3 confermati nelle aree geografiche: " + str(len(actions["ACQUISTARE"])))
               lines.append("- BUY2/BUY1 da valutare, non ancora confermati: " + str(len(actions["BUY2 / BUY1 DA VALUTARE"])))
               lines.append("- MANTENERE: " + str(len(actions["MANTENERE"])))
               lines.append("- RIDURRE / EVITARE nuovi ingressi: " + str(len(actions["RIDURRE / EVITARE"])))
               lines.append("BUY3 è il solo livello presentato come acquisto pienamente confermato; BUY2 e BUY1 restano segnali anticipatori.")
               lines.append("Le indicazioni di vendita non vengono dedotte dal solo trend: sono riportate solo se presenti come segnale esplicito del motore.")
 
+              lines += ["", "SEGNALI GEOGRAFICI — DETTAGLIO E MOTIVAZIONI"]
               for label in ("ACQUISTARE", "BUY2 / BUY1 DA VALUTARE", "MANTENERE", "RIDURRE / EVITARE", "ATTENDERE"):
                   items = actions[label]
                   lines += ["", f"{label} ({len(items)})"]
@@ -203,7 +224,7 @@ jobs:
               big_data = data.get("big", {}) or {}
               recent = big_data.get("recent_signals", []) or []
               lines += ["", "ATTIVITÀ DEL MOTORE BIGCHATGPT — SEPARATA DALLA GEOGRAFIA"]
-              lines.append(f"Universo BIG monitorato: {big_data.get('universe', 'n.d.')} ETF; segnali recenti registrati: {len(recent)}.")
+              lines.append(f"Universo BIG monitorato: {big_data.get('universe', 'n.d.')} ETF; ETF con ultima freccia registrata: {len(recent)}. Le frecce storiche non sono ordini correnti.")
               if recent:
                   for row in recent[:5]:
                       lines.append(f"- {row.get('ticker', 'n.d.')} — {row.get('name') or row.get('ticker', 'n.d.')} | ultima attività {row.get('date', 'n.d.')} | eventi registrati {row.get('count', 'n.d.')}")
@@ -220,8 +241,10 @@ jobs:
               ]
               for area in data.get("areas", []):
                   lines.append(f"- {area.get('name')}: {area.get('stance')} — {area.get('reason')}")
-              top = (data.get("top20") or {}).get("rows", [])[:5]
-              lines += ["", "TOP 5 SCORE TECNICO (classifica, non segnale automatico di acquisto)"]
+              already_shown = {r.get("ticker") for r in data.get("global", []) + data.get("factors", [])}
+              already_shown.update(seen)
+              top = [r for r in (data.get("top20") or {}).get("rows", []) if r.get("t") not in already_shown][:5]
+              lines += ["", "TOP 5 SCORE TECNICO NON GIÀ PRESENTI NELLE SEZIONI PRECEDENTI (classifica, non segnale automatico di acquisto)"]
               if top:
                   for row in top:
                       lines.append(f"- {row.get('t')} — score {row.get('score')} | ROC20 {row.get('roc20')}% | RSI {row.get('rsi14')} | ADX {row.get('adx14')}")
@@ -230,7 +253,7 @@ jobs:
               lines += [
                   "",
                   "Nota: le indicazioni sono filtri quantitativi descrittivi, non ordini automatici. "
-                  "ACQUISTARE richiede la confluenza completa dei filtri; MANTENERE indica trend positivo ma non un nuovo trigger; "
+                  "ACQUISTARE richiede BUY3 e la confluenza completa dei filtri; MANTENERE indica trend positivo ma non un nuovo trigger; "
                   "RIDURRE/EVITARE richiede trend e forza relativa entrambi rossi; ATTENDERE segnala dati discordanti.",
               ]
           elif not ok:
@@ -266,9 +289,9 @@ jobs:
               if not line.strip():
                   continue
               safe = html.escape(line)
-              if line.startswith(("QUADRO DI MERCATO", "PORTAFOGLIO GLOBALE", "FATTORI E STILI", "SINTESI OPERATIVA", "SELEZIONI E MOTIVAZIONI", "UNIVERSO GLOBAL", "ATTIVITÀ DEL MOTORE BIGCHATGPT", "CONTESTO PER AREA", "TOP 5 SCORE")):
+              if line.startswith(("QUADRO DI MERCATO", "PORTAFOGLIO GLOBALE", "FATTORI E STILI", "SINTESI OPERATIVA", "SEGNALI GEOGRAFICI", "ATTIVITÀ DEL MOTORE BIGCHATGPT", "CONTESTO PER AREA", "TOP 5 SCORE")):
                   html_parts.append(f'<h2 style="font-size:17px;color:#17365d;border-bottom:2px solid #dce4ee;padding-bottom:7px;margin:24px 0 12px;">{safe}</h2>')
-              elif re.match(r"^(ACQUISTARE|MANTENERE|RIDURRE / EVITARE|ATTENDERE) \(\d+\)$", line):
+              elif re.match(r"^(ACQUISTARE|BUY2 / BUY1 DA VALUTARE|MANTENERE|RIDURRE / EVITARE|ATTENDERE) \(\d+\)$", line):
                   html_parts.append(f'<h3 style="font-size:15px;margin:18px 0 10px;padding:9px 12px;background:#eaf0f7;border-radius:6px;color:#17365d;">{safe}</h3>')
               elif line.startswith("- ") and " | Score " in line:
                   html_parts.append(f'<div style="margin:12px 0 0;padding:13px;border:1px solid #dce3eb;border-radius:8px;background:#fbfcfe;"><div style="font-weight:bold;font-size:14px;color:#17365d;">{safe}</div>')
