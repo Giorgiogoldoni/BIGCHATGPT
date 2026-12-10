@@ -18,8 +18,9 @@ jobs:
         uses: actions/download-artifact@v4
         continue-on-error: true
         with:
-          name: github-pages
+          pattern: github-pages*
           path: ./pages-artifact
+          merge-multiple: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
@@ -122,12 +123,33 @@ jobs:
                           why = f"Conferme non concordi: trend {trend or 'n.d.'}, forza relativa {rel or 'n.d.'}, livello {row.get('buy_level') or 'n.d.'}."
                       actions[label].append((ticker, row, why, area.get("name", "")))
 
+              # Sintesi prioritaria: prima i segnali più forti, poi il dettaglio completo.
+              lines += ["", "SINTESI OPERATIVA — PRIORITÀ DEL GIORNO"]
+              priority = sorted(actions["ACQUISTARE"], key=lambda x: x[1].get("score", 0) or 0, reverse=True)[:3]
+              if priority:
+                  for ticker, row, why, area_name in priority:
+                      lines.append(f"- ACQUISTARE: {ticker} [{area_name}] — score {row.get('score', 'n.d.')}. {why}")
+              else:
+                  lines.append("- Nessun nuovo acquisto con tutti i filtri confermati.")
+              maintain = sorted(actions["MANTENERE"], key=lambda x: x[1].get("score", 0) or 0, reverse=True)[:3]
+              if maintain:
+                  lines.append("Da mantenere sotto osservazione:")
+                  for ticker, row, why, area_name in maintain:
+                      lines.append(f"- MANTENERE: {ticker} [{area_name}] — score {row.get('score', 'n.d.')}.")
+              reduce = sorted(actions["RIDURRE / EVITARE"], key=lambda x: x[1].get("score", 0) or 0)[:3]
+              if reduce:
+                  lines.append("Debolezze da non incrementare:")
+                  for ticker, row, why, area_name in reduce:
+                      lines.append(f"- EVITARE nuovi ingressi: {ticker} [{area_name}] — {why}")
+              lines.append("Le indicazioni di vendita non vengono dedotte dal solo trend: sono riportate solo se presenti come segnale esplicito nei dati del motore.")
+
               for label in ("ACQUISTARE", "MANTENERE", "RIDURRE / EVITARE", "ATTENDERE"):
                   items = actions[label]
                   lines += ["", f"{label} ({len(items)})"]
                   if not items:
                       lines.append("Nessuno strumento selezionato.")
-                  for ticker, row, why, area_name in items:
+                  # L'email resta sintetica: massimo 5 strumenti per categoria; il sito contiene il dettaglio completo.
+                  for ticker, row, why, area_name in sorted(items, key=lambda x: x[1].get("score", 0) or 0, reverse=(label != "RIDURRE / EVITARE"))[:5]:
                       lines.append(
                           f"- {ticker} — {row.get('name') or ticker} [{area_name}]"
                           f" | Score {row.get('score', 'n.d.')}"
