@@ -30,7 +30,7 @@ AREAS = {
         "weight": 4, "tickers": ["SRSA.MI", "LAFRI.MI"]
     },
 }
-GLOBAL = ["WRD.PA", "ISAC.MI", "NTSG.MI", "JRGE.MI"]
+GLOBAL = ["WRD.PA", "ISAC.MI", "IWDE.MI", "JRGE.MI", "NTSG.MI"]
 FACTORS = ["LEER.DE", "WWRD.MI", "NTSX.MI", "SP1E.MI", "XDEE.DE", "IAPD.MI"]
 
 
@@ -83,7 +83,7 @@ def area_view(name, cfg, by_ticker):
     rows.sort(key=lambda r: (num(r.get("score")) if num(r.get("score")) is not None else -999), reverse=True)
     green = sum(r.get("trend") == "VERDE" for r in rows)
     red = sum(r.get("trend") == "ROSSO" for r in rows)
-    buy = [r for r in rows if r.get("buy_level") == "BUY" and r.get("trend") == "VERDE" and r.get("trend_rs") == "VERDE" and r.get("mm_aligned") and r.get("sar_bullish") and r.get("vortex_bullish") and r.get("rvi_bullish") and num(r.get("stress_score")) is not None and num(r.get("stress_score")) <= 1]
+    buy = [r for r in rows if r.get("buy_level") == "BUY3" and r.get("trend") == "VERDE" and r.get("trend_rs") == "VERDE" and r.get("mm_aligned") and r.get("sar_bullish") and r.get("vortex_bullish") and r.get("rvi_bullish") and num(r.get("stress_score")) is not None and num(r.get("stress_score")) <= 1]
     watch = [r for r in rows if r.get("buy_level") == "WATCH"]
     if buy:
         stance = "SEGNALI POSITIVI"
@@ -176,7 +176,7 @@ def build():
     today = dt.datetime.now(ZoneInfo("Europe/Rome")).date().isoformat()
     generated = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     summary = (
-        f"Il quadro geografico registra {trend_counts['VERDE']} strumenti in trend verde, "
+        f"Il monitoraggio geografico registra {trend_counts['VERDE']} strumenti in trend verde, "
         f"{trend_counts['GRIGIO']} grigi e {trend_counts['ROSSO']} rossi. "
         + (f"Il VIX a {vix:.2f} impone prudenza." if vix is not None and vix >= 25 else
            f"Il VIX è a {vix:.2f}." if vix is not None else "Il VIX non è disponibile.")
