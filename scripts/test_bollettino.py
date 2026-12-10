@@ -1,5 +1,5 @@
 import unittest
-from bollettino import AREAS, area_view
+from bollettino import AREAS, GLOBAL, area_view
 
 
 class BollettinoTests(unittest.TestCase):
@@ -14,7 +14,7 @@ class BollettinoTests(unittest.TestCase):
         ticker = "TEST.MI"
         row = {
             "ticker": ticker, "name": "Test ETF", "score": 80,
-            "trend": "VERDE", "trend_rs": "VERDE", "buy_level": "BUY",
+            "trend": "VERDE", "trend_rs": "VERDE", "buy_level": "BUY3",
             "mm_aligned": True, "sar_bullish": True,
             "vortex_bullish": True, "rvi_bullish": True,
             "stress_score": 0, "perf7": 2, "perf30": 5,
@@ -30,6 +30,11 @@ class BollettinoTests(unittest.TestCase):
         }
         result = area_view("Test", {"weight": 10, "tickers": ["A", "B", "C"]}, rows)
         self.assertEqual(result["stance"], "DIFESA")
+
+    def test_global_universe_includes_world_and_acwi_broad_market(self):
+        self.assertIn("WRD.PA", GLOBAL)
+        self.assertIn("ISAC.MI", GLOBAL)
+        self.assertIn("IWDE.MI", GLOBAL)
 
 
 if __name__ == "__main__":
