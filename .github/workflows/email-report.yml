@@ -140,7 +140,7 @@ jobs:
                   return counts
 
               global_counts = append_monitor_section(
-                  "PORTAFOGLIO GLOBALE — ETF azionari mondiali", data.get("global", []),
+                  "ETF GLOBALI — UNIVERSO E SEGNALI", data.get("global", []),
                   "Feed ETF globali non disponibile: nessuna classificazione prodotta."
               )
               factor_counts = append_monitor_section(
@@ -197,7 +197,7 @@ jobs:
 
               # Sintesi prioritaria: prima i segnali più forti, poi il dettaglio completo.
               lines += ["", "SINTESI OPERATIVA — PRIORITÀ DEL GIORNO"]
-              lines.append("Portafoglio globale: " + str(len(data.get("global", []))) + " ETF | BUY3 " + str(global_counts["BUY3"]) + " | BUY1/2 " + str(global_counts["ANTICIPATORI"]) + " | VENDI " + str(global_counts["VENDI"]) + " | mantenere " + str(global_counts["MANTENERE"]) + " | evitare nuovi ingressi " + str(global_counts["EVITARE"]))
+              lines.append("ETF globali: " + str(len(data.get("global", []))) + " ETF | BUY3 " + str(global_counts["BUY3"]) + " | BUY1/2 " + str(global_counts["ANTICIPATORI"]) + " | VENDI " + str(global_counts["VENDI"]) + " | mantenere " + str(global_counts["MANTENERE"]) + " | evitare nuovi ingressi " + str(global_counts["EVITARE"]))
               lines.append("Fattori e stili: " + str(len(data.get("factors", []))) + " ETF | BUY3 " + str(factor_counts["BUY3"]) + " | BUY1/2 " + str(factor_counts["ANTICIPATORI"]) + " | VENDI " + str(factor_counts["VENDI"]) + " | mantenere " + str(factor_counts["MANTENERE"]) + " | evitare nuovi ingressi " + str(factor_counts["EVITARE"]))
               lines.append("- BUY3 confermati nelle aree geografiche: " + str(len(actions["ACQUISTARE"])))
               lines.append("- SELL / USCITE esplicite nelle aree geografiche: " + str(len(actions["VENDI / USCITA"])))
@@ -297,7 +297,7 @@ jobs:
               if not line.strip():
                   continue
               safe = html.escape(line)
-              if line.startswith(("QUADRO DI MERCATO", "PORTAFOGLIO GLOBALE", "FATTORI E STILI", "SINTESI OPERATIVA", "SEGNALI GEOGRAFICI", "ATTIVITÀ DEL MOTORE BIGCHATGPT", "CONTESTO PER AREA", "TOP 5 SCORE")):
+              if line.startswith(("QUADRO DI MERCATO", "ETF GLOBALI", "FATTORI E STILI", "SINTESI OPERATIVA", "SEGNALI GEOGRAFICI", "ATTIVITÀ DEL MOTORE BIGCHATGPT", "CONTESTO PER AREA", "TOP 5 SCORE")):
                   html_parts.append(f'<h2 style="font-size:17px;color:#17365d;border-bottom:2px solid #dce4ee;padding-bottom:7px;margin:24px 0 12px;">{safe}</h2>')
               elif re.match(r"^(ACQUISTARE|BUY2 / BUY1 DA VALUTARE|VENDI / USCITA|MANTENERE|RIDURRE / EVITARE|ATTENDERE) \(\d+\)$", line):
                   html_parts.append(f'<h3 style="font-size:15px;margin:18px 0 10px;padding:9px 12px;background:#eaf0f7;border-radius:6px;color:#17365d;">{safe}</h3>')
