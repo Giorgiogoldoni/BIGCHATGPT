@@ -1,4 +1,5 @@
 name: Aggiorna BIGCHATGPT
+# Invio del bollettino: workflow email-report.yml, attivato al completamento del run.
 
 on:
   push:
