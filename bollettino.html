@@ -11,6 +11,8 @@ select,button{font:inherit;padding:8px 10px;border:1px solid #cbd2d9;border-radi
 button{cursor:pointer}.panel,.area,.stat{background:#fff;border:1px solid #e4e7ec;border-radius:11px;padding:13px}
 .panel{margin:12px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:12px 0}
 .stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:#667085}
+
+.big-audit{border-left:4px solid #315ea8;background:#fff}.audit-note{font-size:12px;color:#475467;margin-top:8px}.audit-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-top:10px}.audit-stat{background:#f8fafc;border:1px solid #e4e7ec;border-radius:8px;padding:9px}.audit-stat b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.audit-stat span{font-size:11px;color:#667085}.audit-families{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.audit-families span{font-size:11px;padding:4px 7px;border-radius:6px;background:#eef2f6;color:#344054}
 .risk{border-left:4px solid #c58a21}.risk strong{display:block;margin-bottom:3px}
 .areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px;margin:12px 0}
 .area-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.weight{font-size:11px;color:#667085;background:#f0f2f5;border-radius:5px;padding:3px 6px}
@@ -30,6 +32,8 @@ ul.compact{margin:7px 0 0;padding-left:18px}ul.compact li{margin:4px 0}.foot{fon
  <div class="controls"><label for="archive" class="sub">Archivio</label><select id="archive"><option value="">Ultima edizione</option></select><button id="reload">Aggiorna</button></div></div>
 </header>
 <main>
+ <section class="panel big-audit" id="big-audit"><h2>Audit segnali BIG · universo completo</h2><div class="sub" id="big-audit-meta">Lettura del motore BIG in corso…</div><div class="audit-stats" id="big-audit-stats"><div class="empty">Caricamento dati…</div></div><div class="audit-families" id="big-audit-families"></div><div class="audit-note" id="big-audit-note">TIENI / ESCI / FUORI descrivono lo stato delle posizioni della famiglia Trend: ESCI non significa che tutti i sistemi abbiano dato un segnale di vendita. I segnali recenti sono conteggiati separatamente, sugli ultimi 5 giorni di calendario rispetto all’ultima barra di ciascun ETF.</div></section>
+
  <div class="panel risk" id="risk"><strong>Regime di mercato</strong><span>Caricamento…</span></div>
  <div class="stats" id="stats"></div>
  <section class="panel"><h2>Editoriale del giorno</h2><div id="summary">Lettura dei dati in corso…</div><div class="sub" id="source" style="margin-top:7px"></div></section>
@@ -93,5 +97,37 @@ async function load(){
 }
 $("archive").addEventListener("change",()=>render(history.find(x=>x.date===$("archive").value)||latest));
 $("reload").addEventListener("click",load);load();
+
+async function loadBigAudit(){
+ const meta=$("big-audit-meta"),stats=$("big-audit-stats"),families=$("big-audit-families");
+ try{
+  const res=await fetch("data/index.json?ts="+Date.now());
+  if(!res.ok)throw Error("Indice BIG non disponibile");
+  const big=await res.json(),rows=big.righe||[],systems=big.sistemi||[];
+  if(!rows.length)throw Error("Universo BIG vuoto o non disponibile");
+  const states={TIENI:0,ESCI:0,FUORI:0},fam=[["Trend",["core","azb","sbb","psar","adx","ema"]],["Momentum",["mom"]],["Indicatori",["cd"]],["Inversione",["inv","mr","smr"]],["Breakout",["k5"]]];
+  const familyCounts=Object.fromEntries(fam.map(x=>[x[0],0]));
+  let recentEtfs=0,anyTrend=0;
+  const dayMs=86400000;
+  for(const r of rows){
+   const state=r.sta&&r.sta[0];if(states[state]!==undefined)states[state]++;
+   const lastBar=r.u?Date.parse(r.u+"T12:00:00Z"):NaN,signals=r.s||{};
+   let hasRecent=false;
+   for(const [name,ids] of fam){
+    const active=ids.some(id=>{const d=signals[id];if(!d||!Number.isFinite(lastBar))return false;const delta=Math.round((lastBar-Date.parse(d+"T12:00:00Z"))/dayMs);return delta>=0&&delta<=5});
+    if(active){familyCounts[name]++;hasRecent=true;}
+   }
+   if(hasRecent)recentEtfs++;
+   if(fam[0][1].some(id=>{const d=signals[id];if(!d||!Number.isFinite(lastBar))return false;const delta=Math.round((lastBar-Date.parse(d+"T12:00:00Z"))/dayMs);return delta>=0&&delta<=5}))anyTrend++;
+  }
+  meta.textContent="Dati motore: "+(big.gen||"data non indicata")+" · "+rows.length.toLocaleString("it-IT")+" ETF analizzati";
+  const items=[["Universo BIG",rows.length],["TIENI · posizioni Trend aperte",states.TIENI],["ESCI · chiusure Trend recenti",states.ESCI],["FUORI · nessuna posizione Trend",states.FUORI],["ETF con segnali recenti · 5 gg",recentEtfs],["ETF con segnali Trend recenti · 5 gg",anyTrend]];
+  stats.innerHTML=items.map(x=>'<div class="audit-stat"><b>'+x[1].toLocaleString("it-IT")+'</b><span>'+x[0]+'</span></div>').join("");
+  families.innerHTML=fam.map(x=>'<span>'+x[0]+': <b>'+familyCounts[x[0]].toLocaleString("it-IT")+'</b> ETF</span>').join("");
+ }catch(e){
+  meta.textContent=e.message;stats.innerHTML='<div class="empty">Audit non disponibile: riprovare dopo l’aggiornamento dei dati BIG.</div>';families.innerHTML="";
+ }
+}
+loadBigAudit();
 </script>
 </body></html>
