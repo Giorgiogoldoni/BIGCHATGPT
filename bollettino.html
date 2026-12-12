@@ -32,7 +32,7 @@ ul.compact{margin:7px 0 0;padding-left:18px}ul.compact li{margin:4px 0}.foot{fon
  <div class="controls"><label for="archive" class="sub">Archivio</label><select id="archive"><option value="">Ultima edizione</option></select><button id="reload">Aggiorna</button></div></div>
 </header>
 <main>
- <section class="panel big-audit" id="big-audit"><h2>Audit segnali BIG · universo completo</h2><div class="sub" id="big-audit-meta">Lettura del motore BIG in corso…</div><div class="audit-stats" id="big-audit-stats"><div class="empty">Caricamento dati…</div></div><div class="audit-families" id="big-audit-families"></div><div class="audit-note" id="big-audit-note">TIENI / ESCI / FUORI descrivono lo stato delle posizioni della famiglia Trend: ESCI non significa che tutti i sistemi abbiano dato un segnale di vendita. I segnali recenti sono conteggiati separatamente, sugli ultimi 5 giorni di calendario rispetto all’ultima barra di ciascun ETF.</div></section>
+ <section class="panel big-audit" id="big-audit"><h2>Audit segnali BIG · universo completo</h2><div class="sub" id="big-audit-meta">Lettura del motore BIG in corso…</div><div class="audit-stats" id="big-audit-stats"><div class="empty">Caricamento dati…</div></div><div class="audit-families" id="big-audit-families"></div><div class="audit-note" id="big-audit-note">TIENI / ESCI / FUORI descrivono lo stato delle posizioni della famiglia Trend: ESCI non significa che tutti i sistemi abbiano dato un segnale di vendita. I segnali recenti in questo pannello sono ingressi (non uscite), sugli ultimi 5 giorni di calendario rispetto all’ultima barra di ciascun ETF. Gli ETF senza dati sono esclusi dai conteggi di stato e dei segnali.</div></section>
 
  <div class="panel risk" id="risk"><strong>Regime di mercato</strong><span>Caricamento…</span></div>
  <div class="stats" id="stats"></div>
@@ -101,10 +101,19 @@ $("reload").addEventListener("click",load);load();
 async function loadBigAudit(){
  const meta=$("big-audit-meta"),stats=$("big-audit-stats"),families=$("big-audit-families");
  try{
-  const res=await fetch("data/index.json?ts="+Date.now());
-  if(!res.ok)throw Error("Indice BIG non disponibile");
-  const big=await res.json(),rows=big.righe||[],systems=big.sistemi||[];
-  if(!rows.length)throw Error("Universo BIG vuoto o non disponibile");
+  const [indexRes,universeRes,errorsRes]=await Promise.all([
+   fetch("data/index.json?ts="+Date.now()),
+   fetch("data/universo.json?ts="+Date.now()),
+   fetch("data/errori.json?ts="+Date.now())
+  ]);
+  if(!indexRes.ok)throw Error("Indice BIG non disponibile");
+  const big=await indexRes.json(),rows=big.righe||[];
+  if(!rows.length)throw Error("Indice BIG vuoto o non disponibile");
+  const universe=universeRes.ok?await universeRes.json():null;
+  const errors=errorsRes.ok?await errorsRes.json():null;
+  const totalUniverse=Array.isArray(universe)?universe.length:rows.length+(Array.isArray(errors)?errors.length:0);
+  const missing=Array.isArray(errors)?errors.length:Math.max(0,totalUniverse-rows.length);
+  const coverage=totalUniverse?100*rows.length/totalUniverse:100;
   const states={TIENI:0,ESCI:0,FUORI:0},fam=[["Trend",["core","azb","sbb","psar","adx","ema"]],["Momentum",["mom"]],["Indicatori",["cd"]],["Inversione",["inv","mr","smr"]],["Breakout",["k5"]]];
   const familyCounts=Object.fromEntries(fam.map(x=>[x[0],0]));
   let recentEtfs=0,anyTrend=0;
@@ -120,10 +129,12 @@ async function loadBigAudit(){
    if(hasRecent)recentEtfs++;
    if(fam[0][1].some(id=>{const d=signals[id];if(!d||!Number.isFinite(lastBar))return false;const delta=Math.round((lastBar-Date.parse(d+"T12:00:00Z"))/dayMs);return delta>=0&&delta<=5}))anyTrend++;
   }
-  meta.textContent="Dati motore: "+(big.gen||"data non indicata")+" · "+rows.length.toLocaleString("it-IT")+" ETF analizzati";
-  const items=[["Universo BIG",rows.length],["TIENI · posizioni Trend aperte",states.TIENI],["ESCI · chiusure Trend recenti",states.ESCI],["FUORI · nessuna posizione Trend",states.FUORI],["ETF con segnali recenti · 5 gg",recentEtfs],["ETF con segnali Trend recenti · 5 gg",anyTrend]];
+  meta.textContent="Dati motore: "+(big.gen||"data non indicata")+" · copertura "+rows.length.toLocaleString("it-IT")+"/"+totalUniverse.toLocaleString("it-IT")+" ("+coverage.toFixed(1).replace(".",",")+"%)";
+  const items=[["Universo BIG selezionato",totalUniverse],["ETF con dati validi",rows.length],["ETF senza dati",missing],["TIENI · posizioni Trend aperte",states.TIENI],["ESCI · chiusure Trend recenti",states.ESCI],["FUORI · nessuna posizione Trend",states.FUORI],["ETF con ingressi recenti · 5 gg",recentEtfs],["ETF con ingressi Trend recenti · 5 gg",anyTrend]];
   stats.innerHTML=items.map(x=>'<div class="audit-stat"><b>'+x[1].toLocaleString("it-IT")+'</b><span>'+x[0]+'</span></div>').join("");
-  families.innerHTML=fam.map(x=>'<span>'+x[0]+': <b>'+familyCounts[x[0]].toLocaleString("it-IT")+'</b> ETF</span>').join("");
+  families.innerHTML=fam.map(x=>'<span>'+x[0]+': <b>'+familyCounts[x[0]].toLocaleString("it-IT")+'</b> ETF con ingresso recente</span>').join("");
+  const classified=states.TIENI+states.ESCI+states.FUORI;
+  if(classified!==rows.length)meta.textContent+=" · stati non classificati: "+(rows.length-classified);
  }catch(e){
   meta.textContent=e.message;stats.innerHTML='<div class="empty">Audit non disponibile: riprovare dopo l’aggiornamento dei dati BIG.</div>';families.innerHTML="";
  }
