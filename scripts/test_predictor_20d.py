@@ -43,6 +43,7 @@ class PredictorAuditTests(unittest.TestCase):
         common = set(prefix_by_date) & set(full_by_date)
         self.assertTrue(common)
         for date in common:
+            self.assertEqual(prefix_by_date[date]["regime"], full_by_date[date]["regime"])
             for model in ("momentum", "trend", "combined"):
                 key = model + "_forecast"
                 if key in prefix_by_date[date]:
