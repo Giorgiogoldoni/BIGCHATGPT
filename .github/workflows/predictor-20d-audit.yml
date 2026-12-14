@@ -1,4 +1,5 @@
 name: Audit predictor prezzi 20 sedute
+# Pull request: esegue il pilot IWMO.MI a 5 anni.
 on:
   pull_request:
     branches: [main]
