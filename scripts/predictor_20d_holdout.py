@@ -24,7 +24,20 @@ def run_holdout(ticker, category, period, output):
         raw.columns = raw.columns.get_level_values(0)
     df = raw[["High", "Low", "Close"]].dropna().copy()
     if len(df) < 800:
-        raise RuntimeError("Storico insufficiente per split 60/20/20: %d barre" % len(df))
+        report = {
+            "ticker": ticker,
+            "category": category,
+            "status": "excluded_insufficient_history",
+            "history_bars": len(df),
+            "first_date": df.index[0].strftime("%Y-%m-%d"),
+            "last_date": df.index[-1].strftime("%Y-%m-%d"),
+            "minimum_bars_required": 800,
+            "reason": "Storico troppo breve per una partizione 60/20/20 con un test finale sufficientemente ampio.",
+        }
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        Path(output).write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(json.dumps(report, indent=2))
+        return report
 
     n = len(df)
     train_end = int(n * 0.60)
