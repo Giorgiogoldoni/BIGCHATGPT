@@ -1,4 +1,4 @@
-"""Walk-forward audit del predictor prezzo a 20 sedute (pilot IWMO).
+"""Walk-forward audit del predictor prezzo a 20 sedute sull'universo ETF BIGCHATGPT.
 
 Nessuna previsione usa dati futuri: al giorno t la regressione è addestrata
 solo su osservazioni il cui rendimento a 20 sedute è già noto (j+20 <= t).
@@ -78,12 +78,22 @@ def walk_forward(df, train_window=TRAIN_WINDOW, min_train=MIN_TRAIN):
     feat = make_features(df)
     close = df["Close"].astype(float)
     future = close.shift(-HORIZON) / close - 1
+    sma200 = close.rolling(200, min_periods=200).mean()
+    return60 = close.pct_change(60)
     rows = []
     for i, date in enumerate(df.index):
         if not np.isfinite(future.iloc[i]):
             continue
+        if not np.isfinite(sma200.iloc[i]) or not np.isfinite(return60.iloc[i]):
+            regime = "unclassified"
+        elif close.iloc[i] > sma200.iloc[i] and return60.iloc[i] > 0:
+            regime = "bull"
+        elif close.iloc[i] < sma200.iloc[i] and return60.iloc[i] < 0:
+            regime = "bear"
+        else:
+            regime = "sideways"
         row = {"date": date.strftime("%Y-%m-%d"), "session_index": int(i),
-               "close": float(close.iloc[i]),
+               "close": float(close.iloc[i]), "regime": regime,
                "actual_return_20d": float(future.iloc[i])}
         for model in MODELS:
             score = feat[model].iloc[i]
@@ -130,6 +140,10 @@ def metrics(rows, model):
     a20 = np.asarray([r["actual_return_20d"] for r in non_overlap])
     p20 = np.asarray([r[key] for r in non_overlap])
     m20 = np.asarray([r[model + "_historical_mean"] for r in non_overlap])
+    non_overlap_accuracy = (round(float(np.mean((p20 > 0) == (a20 > 0)) * 100), 2)
+                            if len(non_overlap) else None)
+    non_overlap_mean_accuracy = (round(float(np.mean((m20 > 0) == (a20 > 0)) * 100), 2)
+                                 if len(non_overlap) else None)
     return {
         "n": len(sample), "non_overlapping_n": len(non_overlap),
         "direction_accuracy_pct": round(direction, 2),
@@ -139,8 +153,8 @@ def metrics(rows, model):
         "historical_mean_mae_pct_points": round(mae(actual, historical_mean), 4),
         "zero_forecast_mae_pct_points": round(mae(actual, baseline), 4),
         "rmse_pct_points": round(rmse(actual, pred), 4),
-        "non_overlapping_direction_accuracy_pct": round(float(np.mean((p20 > 0) == (a20 > 0)) * 100), 2),
-        "non_overlapping_historical_mean_direction_accuracy_pct": round(float(np.mean((m20 > 0) == (a20 > 0)) * 100), 2),
+        "non_overlapping_direction_accuracy_pct": non_overlap_accuracy,
+        "non_overlapping_historical_mean_direction_accuracy_pct": non_overlap_mean_accuracy,
         "mean_forecast_pct": round(float(pred.mean() * 100), 4),
         "mean_actual_pct": round(float(actual.mean() * 100), 4),
     }
@@ -170,12 +184,16 @@ def run(ticker, period, output, category="unspecified"):
         "train_window_sessions": TRAIN_WINDOW, "minimum_matured_training_samples": MIN_TRAIN,
         "walk_forward": "At t, training targets j are included only when j+20 <= t; rolling window 756 sessions.",
         "models": {m: metrics(rows, m) for m in MODELS},
+        "regime_metrics": {m: {reg: metrics([r for r in rows if r.get("regime") == reg], m)
+                               for reg in ("bull", "bear", "sideways")}
+                           for m in MODELS},
         "forecast_rows": rows,
         "warning": "Pilot research; overlapping outcomes are reported separately from 20-session non-overlapping observations. No investment signal.",
     }
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     Path(output).write_text(json.dumps(report, separators=(",", ":")), encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k != "forecast_rows"}, indent=2))
+    return report
 
 
 if __name__ == "__main__":
