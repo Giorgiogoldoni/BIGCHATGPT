@@ -146,7 +146,7 @@ def metrics(rows, model):
     }
 
 
-def run(ticker, period, output):
+def run(ticker, period, output, category="unspecified"):
     raw = yf.download(ticker, period=period, interval="1d",
                       auto_adjust=True, progress=False, threads=False)
     if raw is None or raw.empty:
@@ -162,7 +162,7 @@ def run(ticker, period, output):
         raise RuntimeError("Storico insufficiente: %d barre" % len(df))
     rows = walk_forward(df)
     report = {
-        "ticker": ticker, "period_requested": period,
+        "ticker": ticker, "category": category, "period_requested": period,
         "price_basis": "Yahoo Finance auto_adjust=True (OHLC adjusted)",
         "horizon_sessions": HORIZON, "history_bars": len(df),
         "first_date": df.index[0].strftime("%Y-%m-%d"),
@@ -181,7 +181,8 @@ def run(ticker, period, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--ticker", default="IWMO.MI")
+    parser.add_argument("--category", default="unspecified")
     parser.add_argument("--period", default="5y")
     parser.add_argument("--output", default="artifacts/predictor_20d_iwmo.json")
     args = parser.parse_args()
-    run(args.ticker, args.period, args.output)
+    run(args.ticker, args.period, args.output, args.category)
