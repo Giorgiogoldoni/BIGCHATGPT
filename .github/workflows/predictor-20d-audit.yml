@@ -1,17 +1,22 @@
-name: Audit predictor prezzi 20 sedute
-# Valutazione non-overlap su griglia fissa di 20 sedute.
+name: Audit predictor 20 sedute — universo BIGCHATGPT
 on:
   push:
     branches: [audit/predictor-20-sedute]
     paths:
       - "scripts/predictor_20d_audit.py"
+      - "scripts/predictor_20d_batch.py"
+      - "scripts/predictor_20d_aggregate.py"
       - "scripts/test_predictor_20d.py"
+      - "predictor_20d_universe.json"
       - ".github/workflows/predictor-20d-audit.yml"
   pull_request:
     branches: [main]
     paths:
       - "scripts/predictor_20d_audit.py"
+      - "scripts/predictor_20d_batch.py"
+      - "scripts/predictor_20d_aggregate.py"
       - "scripts/test_predictor_20d.py"
+      - "predictor_20d_universe.json"
       - ".github/workflows/predictor-20d-audit.yml"
   workflow_dispatch:
 permissions:
@@ -19,23 +24,69 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix:
         include:
-          - { ticker: "ACWI", category: "globale" }
-          - { ticker: "SPY", category: "USA" }
-          - { ticker: "VGK", category: "Europa" }
-          - { ticker: "MCHI", category: "Cina" }
-          - { ticker: "INDA", category: "India" }
-          - { ticker: "EWJ", category: "Giappone" }
-          - { ticker: "VWO", category: "emergenti" }
-          - { ticker: "XLK", category: "settore-tecnologia" }
-          - { ticker: "XLF", category: "settore-finanziari" }
-          - { ticker: "XLE", category: "settore-energia" }
-          - { ticker: "ICLN", category: "tema-clean-energy" }
-          - { ticker: "TAN", category: "tema-solare" }
+          - category: "Globale"
+            slug: "globale"
+            tickers: "WLD.MI,WLDC.MI,FWRA.MI,WPEE.MI,ESGWO.MI"
+          - category: "USA"
+            slug: "usa"
+            tickers: "ESEE.MI,ESEH.MI,RSPS.MI,AQUIL.MI,US500.MI"
+          - category: "Europa"
+            slug: "europa"
+            tickers: "EXSA.MI,EXS1.MI,EXSI.MI,MSE.MI,MEU.MI"
+          - category: "Cina"
+            slug: "cina"
+            tickers: "CNAA.MI,HCHA.MI,FXC.MI,HMCH.MI,LCCN.MI"
+          - category: "India"
+            slug: "india"
+            tickers: "INDI.MI,INDIA.MI,EPI.MI,FLXI.MI,NDIA.MI"
+          - category: "Giappone"
+            slug: "giappone"
+            tickers: "JPN.MI,JAPAN.MI,IJPN.MI,HMJD.MI,VJPN.MI"
+          - category: "Emergenti"
+            slug: "emergenti"
+            tickers: "EMKT.MI,EMERG.MI,HEMA.MI,IEEM.MI,VFEM.MI"
+          - category: "Tecnologia"
+            slug: "tecnologia"
+            tickers: "USIT.MI,WITS.MI,WTEC.MI,FAMUSS.MI"
+          - category: "Healthcare"
+            slug: "healthcare"
+            tickers: "WDHE.MI,WHCS.MI,WHEA.MI,HEAL.MI"
+          - category: "Finanziari"
+            slug: "finanziari"
+            tickers: "WDFE.MI,WFIN.MI,XDWF.MI,FINSW.MI"
+          - category: "Energia"
+            slug: "energia"
+            tickers: "WDEE.MI,WENE.MI,XDW0.MI,WNRG.MI"
+          - category: "Semiconduttori"
+            slug: "semiconduttori"
+            tickers: "SEME.MI,HNSC.MI,SMH.MI,CHIP.MI"
+          - category: "AI e robotica"
+            slug: "ai-robotica"
+            tickers: "AIQE.MI,ARKI.MI,AI4U.MI,AIAI.MI,GOAI.MI"
+          - category: "Cybersecurity"
+            slug: "cybersecurity"
+            tickers: "ICBR.MI,ESPY.MI,CIBR.MI,CYBR.MI,WCBR.MI"
+          - category: "Clean energy"
+            slug: "clean-energy"
+            tickers: "EMOVE.MI,INRG.MI,RENW.MI,GCLE.MI,RNRG.MI"
+          - category: "Solare"
+            slug: "solare"
+            tickers: "RAYZ.MI,SOLR.MI"
+          - category: "Difesa"
+            slug: "difesa"
+            tickers: "WDEF.MI,NATE.MI,IVDF.MI,DFND.MI,DFNS.MI"
+          - category: "Nucleare"
+            slug: "nucleare"
+            tickers: "NCLR.MI,NUKZ.MI,RCTR.MI,NUCL.MI,URNU.MI"
+          - category: "Acqua"
+            slug: "acqua"
+            tickers: "WATC.MI,XDG6.MI,AQWA.MI,H2O.MI,GLUG.MI"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,15 +94,40 @@ jobs:
           python-version: "3.11"
       - name: Dipendenze
         run: pip install pandas numpy yfinance
-      - name: Test predictor
-        if: matrix.ticker == 'ACWI'
+      - name: Test predictor e causalità
+        if: matrix.slug == 'globale'
         run: python -m unittest test_predictor_20d.py -v
         working-directory: scripts
-      - name: Backtest walk-forward
-        run: python scripts/predictor_20d_audit.py --ticker "${{ matrix.ticker }}" --category "${{ matrix.category }}" --period 5y --output "artifacts/predictor_20d_${{ matrix.ticker }}.json"
-      - name: Pubblica risultati come artifact
+      - name: Walk-forward su ETF della categoria
+        run: python scripts/predictor_20d_batch.py --tickers "${{ matrix.tickers }}" --category "${{ matrix.category }}" --period 5y --output "artifacts/category_${{ matrix.slug }}.json"
+      - name: Pubblica risultati categoria
         uses: actions/upload-artifact@v4
         with:
-          name: predictor-20d-${{ matrix.category }}-${{ matrix.ticker }}
-          path: artifacts/predictor_20d_${{ matrix.ticker }}.json
+          name: predictor-20d-category-${{ matrix.slug }}
+          path: artifacts/category_${{ matrix.slug }}.json
+          retention-days: 30
+  aggregate:
+    runs-on: ubuntu-latest
+    needs: audit
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Scarica risultati categorie completate
+        uses: actions/download-artifact@v4
+        with:
+          pattern: predictor-20d-category-*
+          path: artifacts
+          merge-multiple: true
+      - name: Aggrega categorie e regimi
+        run: python scripts/predictor_20d_aggregate.py --input-dir artifacts --json artifacts/predictor_20d_universe_summary.json --markdown artifacts/predictor_20d_universe_summary.md
+      - name: Pubblica report aggregato
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictor-20d-universe-summary
+          path: |
+            artifacts/predictor_20d_universe_summary.json
+            artifacts/predictor_20d_universe_summary.md
           retention-days: 30
