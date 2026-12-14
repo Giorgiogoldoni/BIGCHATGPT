@@ -50,6 +50,14 @@ class PredictorAuditTests(unittest.TestCase):
                         prefix_by_date[date][key], full_by_date[date][key], places=12
                     )
 
+    def test_non_overlapping_sample_uses_fixed_session_grid(self):
+        df = sample_frame()
+        rows = walk_forward(df)
+        sample = [r for r in rows if "trend_forecast" in r]
+        selected = [int(r["session_index"]) for r in sample if int(r["session_index"]) % HORIZON == 0]
+        self.assertGreater(len(selected), 0)
+        self.assertTrue(all((b - a) == HORIZON for a, b in zip(selected, selected[1:])))
+
     def test_horizon_is_twenty_sessions(self):
         self.assertEqual(HORIZON, 20)
 
