@@ -1,0 +1,46 @@
+name: Validazione cronologica predictor 20 sedute — holdout
+on:
+  push:
+    branches: [audit/predictor-20-sedute]
+    paths:
+      - "scripts/predictor_20d_holdout.py"
+      - ".github/workflows/predictor-20d-holdout.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  holdout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - ticker: "JPN.MI"
+            category: "Giappone"
+          - ticker: "JAPAN.MI"
+            category: "Giappone"
+          - ticker: "IJPN.MI"
+            category: "Giappone"
+          - ticker: "HMJD.MI"
+            category: "Giappone"
+          - ticker: "VJPN.MI"
+            category: "Giappone"
+          - ticker: "RNRG.MI"
+            category: "Clean energy - candidato emerso nel test esplorativo"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dipendenze
+        run: pip install pandas numpy yfinance
+      - name: Holdout cronologico 60/20/20
+        run: python scripts/predictor_20d_holdout.py --ticker "${{ matrix.ticker }}" --category "${{ matrix.category }}" --period max --output "artifacts/holdout_${{ matrix.ticker }}.json"
+      - name: Pubblica risultato
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictor-20d-holdout-${{ matrix.ticker }}
+          path: artifacts/holdout_${{ matrix.ticker }}.json
+          retention-days: 30
