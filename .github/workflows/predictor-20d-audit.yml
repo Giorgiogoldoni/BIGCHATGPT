@@ -1,0 +1,39 @@
+name: Audit predictor prezzi 20 sedute
+on:
+  workflow_dispatch:
+    inputs:
+      ticker:
+        description: "Ticker Yahoo (pilot iniziale IWMO.MI)"
+        required: true
+        default: "IWMO.MI"
+        type: string
+      period:
+        description: "Storico Yahoo"
+        required: true
+        default: "5y"
+        type: choice
+        options: ["5y", "10y", "max"]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dipendenze
+        run: pip install pandas numpy yfinance
+      - name: Test predictor
+        run: python -m unittest test_predictor_20d.py -v
+        working-directory: scripts
+      - name: Backtest walk-forward
+        run: python scripts/predictor_20d_audit.py --ticker "${{ inputs.ticker }}" --period "${{ inputs.period }}" --output artifacts/predictor_20d.json
+      - name: Pubblica risultati come artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictor-20d-${{ inputs.ticker }}
+          path: artifacts/predictor_20d.json
+          retention-days: 30
