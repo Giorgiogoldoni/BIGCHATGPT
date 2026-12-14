@@ -1,10 +1,10 @@
 # Predictor 20 sedute — primo audit multi-ETF
 
 **Run GitHub Actions:** [49276960723](https://github.com/Giorgiogoldoni/BIGCHATGPT/actions/runs/49276960723)  
-**Commit testato:** `d10e632847696da75a50baf134ff0a57009b1e7b`  
-**Esito:** 12 job su 12 completati con successo; 12 artifact JSON prodotti.  
+**Commit testato:** `ee71564339e2b634c489301ba013a5773f3b9dc9`  
+**Esito:** 12 job su 12 completati con successo; test automatici superati; 12 artifact JSON prodotti.  
 **Periodo:** 13/12/2021–11/12/2026, 1.255 barre per ETF.  
-**Orizzonte:** 20 sedute; 1.021–1.026 previsioni per modello/ETF, 52 osservazioni non sovrapposte.
+**Orizzonte:** 20 sedute; 1.021–1.026 previsioni per modello/ETF, 51–52 osservazioni non sovrapposte, selezionate su una griglia fissa di 20 sedute.
 
 ## Universo
 
@@ -39,7 +39,7 @@ Conteggio ETF sui 12 testati:
 - Combinato: MAE migliore della media storica in 1/12 e del forecast zero in 3/12.
 - Nessun modello supera in modo convincente la baseline direzionale sempre positiva: ciascuno la batte solo in 2/12 ETF.
 
-## Lettura
+## Controllo non-overlap su griglia fissa\n\nLa seconda esecuzione seleziona le date tramite indice di seduta modulo 20, anziché prendere semplicemente ogni ventesima riga disponibile. Accuratezza direzionale media sul campione non sovrapposto: momentum 53,59% (media storica 53,27%); KAMA + Donchian 53,59% (media storica 53,10%); combinato 53,10% (media storica 53,10%). Il miglioramento rispetto alla media storica è minimo e non cambia la decisione.\n\n## Lettura
 
 **Esito negativo per la promozione del predictor.** Il trend KAMA + Donchian è il meno debole in media, ma il suo MAE resta peggiore sia della media storica mobile sia del rendimento zero. L'accuratezza direzionale media è inferiore alla baseline sempre positiva, che beneficia del drift rialzista dei mercati azionari.
 
