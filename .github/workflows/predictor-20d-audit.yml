@@ -1,4 +1,5 @@
 name: Audit predictor prezzi 20 sedute
+# Valutazione non-overlap su griglia fissa di 20 sedute.
 on:
   push:
     branches: [audit/predictor-20-sedute]
