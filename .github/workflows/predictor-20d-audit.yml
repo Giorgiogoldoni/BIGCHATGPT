@@ -1,5 +1,11 @@
 name: Audit predictor prezzi 20 sedute
 on:
+  push:
+    branches: [audit/predictor-20-sedute]
+    paths:
+      - "scripts/predictor_20d_audit.py"
+      - "scripts/test_predictor_20d.py"
+      - ".github/workflows/predictor-20d-audit.yml"
   pull_request:
     branches: [main]
     paths:
