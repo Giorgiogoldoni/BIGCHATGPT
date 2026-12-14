@@ -104,6 +104,7 @@ def walk_forward(df, train_window=TRAIN_WINDOW, min_train=MIN_TRAIN):
             beta = float(np.sum((x - xm) * (y - ym)) / denom) if denom > 1e-12 else 0.0
             forecast = ym + beta * (float(score) - xm)
             row[model + "_forecast"] = forecast
+            row[model + "_historical_mean"] = ym
             row[model + "_train_n"] = int(good.sum())
         if any(k.endswith("_forecast") for k in row):
             rows.append(row)
@@ -120,18 +121,26 @@ def metrics(rows, model):
     baseline = np.zeros_like(actual)
     mae = lambda a, b: float(np.mean(np.abs(a - b)) * 100)
     rmse = lambda a, b: float(np.sqrt(np.mean((a - b) ** 2)) * 100)
+    historical_mean = np.asarray([r[model + "_historical_mean"] for r in sample])
     direction = float(np.mean((pred > 0) == (actual > 0)) * 100)
+    mean_direction = float(np.mean((historical_mean > 0) == (actual > 0)) * 100)
+    always_positive = float(np.mean(actual > 0) * 100)
     # Campione non sovrapposto: un punto ogni 20 sedute.
     non_overlap = sample[::HORIZON]
     a20 = np.asarray([r["actual_return_20d"] for r in non_overlap])
     p20 = np.asarray([r[key] for r in non_overlap])
+    m20 = np.asarray([r[model + "_historical_mean"] for r in non_overlap])
     return {
         "n": len(sample), "non_overlapping_n": len(non_overlap),
         "direction_accuracy_pct": round(direction, 2),
+        "historical_mean_direction_accuracy_pct": round(mean_direction, 2),
+        "always_positive_direction_accuracy_pct": round(always_positive, 2),
         "mae_pct_points": round(mae(actual, pred), 4),
+        "historical_mean_mae_pct_points": round(mae(actual, historical_mean), 4),
         "zero_forecast_mae_pct_points": round(mae(actual, baseline), 4),
         "rmse_pct_points": round(rmse(actual, pred), 4),
         "non_overlapping_direction_accuracy_pct": round(float(np.mean((p20 > 0) == (a20 > 0)) * 100), 2),
+        "non_overlapping_historical_mean_direction_accuracy_pct": round(float(np.mean((m20 > 0) == (a20 > 0)) * 100), 2),
         "mean_forecast_pct": round(float(pred.mean() * 100), 4),
         "mean_actual_pct": round(float(actual.mean() * 100), 4),
     }
