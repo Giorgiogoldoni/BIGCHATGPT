@@ -94,15 +94,15 @@ function renderRRG(r){
  ctx.beginPath();ctx.arc(cx,cy,3.8,0,Math.PI*2);ctx.fillStyle="#1769aa";ctx.fill();
  const label="OGGI  "+fmt(current[0])+" / "+fmt(current[1]);ctx.font="bold 11px system-ui";const tw=ctx.measureText(label).width,lx=Math.min(w-p-tw-10,Math.max(p+2,cx+11)),ly=Math.max(p+26,Math.min(h-p-10,cy-12));
  ctx.fillStyle="rgba(255,255,255,.94)";ctx.fillRect(lx-4,ly-13,tw+8,17);ctx.fillStyle="#111827";ctx.fillText(label,lx,ly);
- // Predictor +4 settimane: magenta, tratteggio e rombi per distinguerlo dallo storico
+ // Predictor +4 settimane: verde, tratteggio e rombi per distinguerlo dallo storico
  if(forecast.length){
-  let prev=[cx,cy];ctx.save();ctx.strokeStyle="#c026d3";ctx.lineWidth=2.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(prev[0],prev[1]);
+  let prev=[cx,cy];ctx.save();ctx.strokeStyle="#16a34a";ctx.lineWidth=2.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(prev[0],prev[1]);
   forecast.forEach(v=>{const q=[X(v[0]),Y(v[1])];ctx.lineTo(q[0],q[1]);prev=q});ctx.stroke();ctx.setLineDash([]);
-  forecast.forEach((v,i)=>{const qx=X(v[0]),qy=Y(v[1]);ctx.fillStyle="#c026d3";ctx.beginPath();ctx.moveTo(qx,qy-4.5);ctx.lineTo(qx+4.5,qy);ctx.lineTo(qx,qy+4.5);ctx.lineTo(qx-4.5,qy);ctx.closePath();ctx.fill()});
-  const end=forecast[forecast.length-1],ex=X(end[0]),ey=Y(end[1]);ctx.fillStyle="#a21caf";ctx.font="bold 11px system-ui";ctx.fillText("+4W",Math.min(w-p-26,ex+8),Math.max(p+12,ey-8));ctx.restore();
+  forecast.forEach((v,i)=>{const qx=X(v[0]),qy=Y(v[1]);ctx.fillStyle="#16a34a";ctx.beginPath();ctx.moveTo(qx,qy-4.5);ctx.lineTo(qx+4.5,qy);ctx.lineTo(qx,qy+4.5);ctx.lineTo(qx-4.5,qy);ctx.closePath();ctx.fill()});
+  const end=forecast[forecast.length-1],ex=X(end[0]),ey=Y(end[1]);ctx.fillStyle="#15803d";ctx.font="bold 11px system-ui";ctx.fillText("+4W",Math.min(w-p-26,ex+8),Math.max(p+12,ey-8));ctx.restore();
  }
  // Legenda esplicita
- ctx.font="11px system-ui";ctx.fillStyle="#1769aa";ctx.fillText("● Storico",p+4,h-20);ctx.fillStyle="#111827";ctx.fillText("◉ Punto attuale",p+75,h-20);ctx.fillStyle="#c026d3";ctx.fillText("◆ Predictor +4W",p+185,h-20);
+ ctx.font="11px system-ui";ctx.fillStyle="#1769aa";ctx.fillText("● Storico",p+4,h-20);ctx.fillStyle="#111827";ctx.fillText("◉ Punto attuale",p+75,h-20);ctx.fillStyle="#16a34a";ctx.fillText("◆ Predictor +4W",p+185,h-20);
 }
 function heikinAshi(rows){let prevO=null,prevC=null;return rows.map(r=>{const [time,o,h,l,c]=r,close=(o+h+l+c)/4,open=prevO==null?(o+c)/2:(prevO+prevC)/2,high=Math.max(h,open,close),low=Math.min(l,open,close);prevO=open;prevC=close;return{time,open,high,low,close}})}
 function kama(c,n=10,f=2,s=30){const fs=2/(f+1),ss=2/(s+1),o=new Array(c.length).fill(null);if(c.length<=n)return o;o[n]=c[n];
