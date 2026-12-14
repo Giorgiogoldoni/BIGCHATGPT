@@ -82,7 +82,7 @@ def walk_forward(df, train_window=TRAIN_WINDOW, min_train=MIN_TRAIN):
     for i, date in enumerate(df.index):
         if not np.isfinite(future.iloc[i]):
             continue
-        row = {"date": date.strftime("%Y-%m-%d"),
+        row = {"date": date.strftime("%Y-%m-%d"), "session_index": int(i),
                "close": float(close.iloc[i]),
                "actual_return_20d": float(future.iloc[i])}
         for model in MODELS:
@@ -126,7 +126,7 @@ def metrics(rows, model):
     mean_direction = float(np.mean((historical_mean > 0) == (actual > 0)) * 100)
     always_positive = float(np.mean(actual > 0) * 100)
     # Campione non sovrapposto: un punto ogni 20 sedute.
-    non_overlap = sample[::HORIZON]
+    non_overlap = [r for r in sample if int(r["session_index"]) % HORIZON == 0]
     a20 = np.asarray([r["actual_return_20d"] for r in non_overlap])
     p20 = np.asarray([r[key] for r in non_overlap])
     m20 = np.asarray([r[model + "_historical_mean"] for r in non_overlap])
