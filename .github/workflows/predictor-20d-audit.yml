@@ -1,5 +1,11 @@
 name: Audit predictor prezzi 20 sedute
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/predictor_20d_audit.py"
+      - "scripts/test_predictor_20d.py"
+      - ".github/workflows/predictor-20d-audit.yml"
   workflow_dispatch:
     inputs:
       ticker:
@@ -30,10 +36,10 @@ jobs:
         run: python -m unittest test_predictor_20d.py -v
         working-directory: scripts
       - name: Backtest walk-forward
-        run: python scripts/predictor_20d_audit.py --ticker "${{ inputs.ticker }}" --period "${{ inputs.period }}" --output artifacts/predictor_20d.json
+        run: python scripts/predictor_20d_audit.py --ticker "${{ github.event.inputs.ticker || 'IWMO.MI' }}" --period "${{ github.event.inputs.period || '5y' }}" --output artifacts/predictor_20d.json
       - name: Pubblica risultati come artifact
         uses: actions/upload-artifact@v4
         with:
-          name: predictor-20d-${{ inputs.ticker }}
+          name: predictor-20d-iwmo
           path: artifacts/predictor_20d.json
           retention-days: 30
