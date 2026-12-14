@@ -1,0 +1,541 @@
+{
+  "source_url": "https://raw.githubusercontent.com/Giorgiogoldoni/core/main/data/tickers_universe.json",
+  "source_generated_at": "2026-12-12T09:15:58.973756+00:00",
+  "source_instruments": 3922,
+  "source_selection": "BIGCHATGPT scripts/build.py: all .MI listings plus .DE iShares listings, deduplicated by ISIN",
+  "eligibility": "product_type=ETF; asset_class=equity; not leveraged; crypto/ETP and inverse/short products excluded",
+  "selection": "Balanced representative sample from the real BIGCHATGPT universe. Tickers fixed before model evaluation; no selection by predictor performance.",
+  "total_tickers": 87,
+  "categories": [
+    {
+      "category": "Globale",
+      "tickers": [
+        {
+          "ticker": "WLD.MI",
+          "isin": "FR0010315770",
+          "name": "Amundi MSCI World Swap II UCITS ETF Dist"
+        },
+        {
+          "ticker": "WLDC.MI",
+          "isin": "FR0014003IY1",
+          "name": "Amundi MSCI World Swap II UCITS ETF Acc"
+        },
+        {
+          "ticker": "FWRA.MI",
+          "isin": "IE000716YHJ7",
+          "name": "Invesco FTSE-All World UCITS ETF"
+        },
+        {
+          "ticker": "WPEE.MI",
+          "isin": "IE0002VEN3U3",
+          "name": "iShares MSCI World Swap UCITS ETF EUR H Acc"
+        },
+        {
+          "ticker": "ESGWO.MI",
+          "isin": "IE00016PSX47",
+          "name": "Amundi MSCI World ESG Selection UCITS ETF ACC"
+        }
+      ]
+    },
+    {
+      "category": "USA",
+      "tickers": [
+        {
+          "ticker": "ESEE.MI",
+          "isin": "FR0011550185",
+          "name": "BNPP EASY S&P 500 UCITS ETF"
+        },
+        {
+          "ticker": "ESEH.MI",
+          "isin": "FR0013041530",
+          "name": "BNPP EASY S&P 500 UCITS ETF EUR H"
+        },
+        {
+          "ticker": "RSPS.MI",
+          "isin": "IE0000TZZ2B2",
+          "name": "Invesco S&P 500 Equal Weight Swap UCITS ETF"
+        },
+        {
+          "ticker": "AQUIL.MI",
+          "isin": "IE0002DC0IL1",
+          "name": "Fineco AM Amundi S&P 500 UCITS ETF Acc"
+        },
+        {
+          "ticker": "US500.MI",
+          "isin": "IE0006FAD976",
+          "name": "Franklin S&P 500 Screened UCITS ETF"
+        }
+      ]
+    },
+    {
+      "category": "Europa",
+      "tickers": [
+        {
+          "ticker": "EXSA.MI",
+          "isin": "DE0002635307",
+          "name": "ISHARES STOXX EUROPE600EUR DIS UCITS ETF"
+        },
+        {
+          "ticker": "EXS1.MI",
+          "isin": "DE0005933931",
+          "name": "ISHARES CORE DAX UCITS ETF"
+        },
+        {
+          "ticker": "EXSI.MI",
+          "isin": "DE000A0D8Q07",
+          "name": "ISHARES EURO STOXX UCITS ETF"
+        },
+        {
+          "ticker": "MSE.MI",
+          "isin": "FR0007054358",
+          "name": "Amundi EURO STOXX 50 II UCITS ETF-A"
+        },
+        {
+          "ticker": "MEU.MI",
+          "isin": "FR0010261198",
+          "name": "Amundi MSCI Europe UCITS ETF Acc"
+        }
+      ]
+    },
+    {
+      "category": "Cina",
+      "tickers": [
+        {
+          "ticker": "CNAA.MI",
+          "isin": "FR0011720911",
+          "name": "Amundi MSCI China A UCITS ETF-Acc"
+        },
+        {
+          "ticker": "HCHA.MI",
+          "isin": "IE0007P4PBU1",
+          "name": "HSBC MSCI CHINA UCITS ETF USD ACC"
+        },
+        {
+          "ticker": "FXC.MI",
+          "isin": "IE00B02KXK85",
+          "name": "ISHARES CHINA LARGE CAP UCITS ETF DIST"
+        },
+        {
+          "ticker": "HMCH.MI",
+          "isin": "IE00B44T3H88",
+          "name": "HSBC MSCI CHINA UCITS ETF"
+        },
+        {
+          "ticker": "LCCN.MI",
+          "isin": "LU1841731745",
+          "name": "Amundi MSCI China UCITS ETF Acc"
+        }
+      ]
+    },
+    {
+      "category": "India",
+      "tickers": [
+        {
+          "ticker": "INDI.MI",
+          "isin": "FR0010361683",
+          "name": "Amundi MSCI India Swap UCITS ETF EUR Acc"
+        },
+        {
+          "ticker": "INDIA.MI",
+          "isin": "IE000N70F6V6",
+          "name": "UBS MSCI India SF UCITS ETF USD acc"
+        },
+        {
+          "ticker": "EPI.MI",
+          "isin": "IE000VCYXLY9",
+          "name": "WisdomTree India Earnings UCITS ETF - USD Acc"
+        },
+        {
+          "ticker": "FLXI.MI",
+          "isin": "IE00BHZRQZ17",
+          "name": "FRANKLIN FTSE INDIA UCITS ETF"
+        },
+        {
+          "ticker": "NDIA.MI",
+          "isin": "IE00BZCQB185",
+          "name": "iShares MSCI India UCITS ETF"
+        }
+      ]
+    },
+    {
+      "category": "Giappone",
+      "tickers": [
+        {
+          "ticker": "JPN.MI",
+          "isin": "FR0010245514",
+          "name": "Amundi Japan TOPIX II UCITS ETF"
+        },
+        {
+          "ticker": "JAPAN.MI",
+          "isin": "IE000D0T0BO1",
+          "name": "Franklin FTSE Japan UCITS ETF"
+        },
+        {
+          "ticker": "IJPN.MI",
+          "isin": "IE00B02KXH56",
+          "name": "ISHARES MSCI JAPAN UCITS ETF USD DIST"
+        },
+        {
+          "ticker": "HMJD.MI",
+          "isin": "IE00B5VX7566",
+          "name": "HSBC MSCI JAPAN UCITS ETF"
+        },
+        {
+          "ticker": "VJPN.MI",
+          "isin": "IE00B95PGT31",
+          "name": "Vanguard Ftse Japan Ucits Etf"
+        }
+      ]
+    },
+    {
+      "category": "Emergenti",
+      "tickers": [
+        {
+          "ticker": "EMKT.MI",
+          "isin": "FR0010429068",
+          "name": "Amundi MSCI Emerging Markets Swap II UCITS ETF EUR Acc"
+        },
+        {
+          "ticker": "EMERG.MI",
+          "isin": "IE0004I037N4",
+          "name": "Franklin FTSE Emerging Markets UCITS ETF"
+        },
+        {
+          "ticker": "HEMA.MI",
+          "isin": "IE000KCS7J59",
+          "name": "HSBC MSCI EM MARKETS UCITS ETF USD ACC"
+        },
+        {
+          "ticker": "IEEM.MI",
+          "isin": "IE00B0M63177",
+          "name": "ISHARES MSCI EM UCITS ETF DIST"
+        },
+        {
+          "ticker": "VFEM.MI",
+          "isin": "IE00B3VVMM84",
+          "name": "Vanguard Ftse Emerging Markets Ucits Etf"
+        }
+      ]
+    },
+    {
+      "category": "Tecnologia",
+      "tickers": [
+        {
+          "ticker": "USIT.MI",
+          "isin": "IE000EQGURT5",
+          "name": "Franklin S&P 500 Information Technology UCITS ETF"
+        },
+        {
+          "ticker": "WITS.MI",
+          "isin": "IE00BJ5JNY98",
+          "name": "iShares MSCI World Information Technology Sector Advanced UCITS ETF"
+        },
+        {
+          "ticker": "WTEC.MI",
+          "isin": "IE00BYTRRD19",
+          "name": "State Street SPDR MSCI World Technology UCITS ETF"
+        },
+        {
+          "ticker": "FAMUSS.MI",
+          "isin": "IE0000JVOLK2",
+          "name": "Fineco AM MSCI World Information Technology Sustainable Selection P-Series 20% Capped UCITS ETF"
+        }
+      ]
+    },
+    {
+      "category": "Healthcare",
+      "tickers": [
+        {
+          "ticker": "WDHE.MI",
+          "isin": "IE000L4EH2K5",
+          "name": "IVZ S&P World Health Care ESG UCITS ETF"
+        },
+        {
+          "ticker": "WHCS.MI",
+          "isin": "IE00BJ5JNZ06",
+          "name": "iShares MSCI World Health Care Sector Advanced UCITS ETF"
+        },
+        {
+          "ticker": "WHEA.MI",
+          "isin": "IE00BYTRRB94",
+          "name": "State Street SPDR MSCI World Health Care UCITS ETF"
+        },
+        {
+          "ticker": "HEAL.MI",
+          "isin": "IE00BYZK4776",
+          "name": "ISHARES HEALTHCARE INNOV UCITS ETF ACC"
+        }
+      ]
+    },
+    {
+      "category": "Finanziari",
+      "tickers": [
+        {
+          "ticker": "WDFE.MI",
+          "isin": "IE00018LB0D8",
+          "name": "IVZ S&P World Financials ESG UCITS ETF"
+        },
+        {
+          "ticker": "WFIN.MI",
+          "isin": "IE00BYTRR970",
+          "name": "State Street SPDR MSCI World Financials UCITS ETF"
+        },
+        {
+          "ticker": "XDWF.MI",
+          "isin": "IE00BM67HL84",
+          "name": "XTRACKERS MSCI WORLD FINANCIAL UCITS ETF"
+        },
+        {
+          "ticker": "FINSW.MI",
+          "isin": "LU0533032859",
+          "name": "Amundi MSCI World Financials UCITS ETF"
+        }
+      ]
+    },
+    {
+      "category": "Energia",
+      "tickers": [
+        {
+          "ticker": "WDEE.MI",
+          "isin": "IE000AIFGRB9",
+          "name": "Invesco S&P World Energy Targeted & Screened  UCITS ETF"
+        },
+        {
+          "ticker": "WENE.MI",
+          "isin": "IE000MELAE65",
+          "name": "iShares MSCI World Energy Sector Advanced UCITS ETF"
+        },
+        {
+          "ticker": "XDW0.MI",
+          "isin": "IE00BM67HM91",
+          "name": "XTRACKERS MSCI WORLD ENERGY UCITS ETF"
+        },
+        {
+          "ticker": "WNRG.MI",
+          "isin": "IE00BYTRR863",
+          "name": "State Street SPDR MSCI World Energy UCITS ETF"
+        }
+      ]
+    },
+    {
+      "category": "Semiconduttori",
+      "tickers": [
+        {
+          "ticker": "SEME.MI",
+          "isin": "IE000I8KRLL9",
+          "name": "ISHARES MSCI GLB SEMICONDUCTOR UCITS ETF"
+        },
+        {
+          "ticker": "HNSC.MI",
+          "isin": "IE000YDZG487",
+          "name": "HSBC NASDAQ GLOB SEMICONDUCTOR UCITS ETF"
+        },
+        {
+          "ticker": "SMH.MI",
+          "isin": "IE00BMC38736",
+          "name": "VANECK SEMICONDUCTOR  UCITS ETF"
+        },
+        {
+          "ticker": "CHIP.MI",
+          "isin": "LU1900066033",
+          "name": "Amundi MSCI Semiconductors UCITS ETF Acc"
+        }
+      ]
+    },
+    {
+      "category": "AI e robotica",
+      "tickers": [
+        {
+          "ticker": "AIQE.MI",
+          "isin": "IE0000XTDDA8",
+          "name": "GLOBAL X AI UCITS ETF"
+        },
+        {
+          "ticker": "ARKI.MI",
+          "isin": "IE0003A512E4",
+          "name": "ARK Artif Intellig & Robotics UCITS ETF"
+        },
+        {
+          "ticker": "AI4U.MI",
+          "isin": "IE000QU8JEH5",
+          "name": "Fineco AM MarketVectorTM Artificial Intelligence Sustainable UCITS ETF"
+        },
+        {
+          "ticker": "AIAI.MI",
+          "isin": "IE00BK5BCD43",
+          "name": "L&G ARTIFICIAL INTELLIGENCE UCITS ETF"
+        },
+        {
+          "ticker": "GOAI.MI",
+          "isin": "LU1861132840",
+          "name": "Amundi MSCI Robotics & AI UCITS ETF Acc"
+        }
+      ]
+    },
+    {
+      "category": "Cybersecurity",
+      "tickers": [
+        {
+          "ticker": "ICBR.MI",
+          "isin": "IE00072RHT03",
+          "name": "Invesco Cybersecurity UCITS ETF"
+        },
+        {
+          "ticker": "ESPY.MI",
+          "isin": "IE000ST40PX8",
+          "name": "L&G Cyber Security Innovation UCITS ETF"
+        },
+        {
+          "ticker": "CIBR.MI",
+          "isin": "IE00BF16M727",
+          "name": "FIRST TRUST CYBERSECURITY UCITS ETF"
+        },
+        {
+          "ticker": "CYBR.MI",
+          "isin": "IE00BJXRZJ40",
+          "name": "RIZE CYBERSECURITY & PRIVACY UCITS ETF"
+        },
+        {
+          "ticker": "WCBR.MI",
+          "isin": "IE00BLPK3577",
+          "name": "WISDOMTREE CYBERSECURITY UCITS ETF"
+        }
+      ]
+    },
+    {
+      "category": "Clean energy",
+      "tickers": [
+        {
+          "ticker": "EMOVE.MI",
+          "isin": "IE000PN3F926",
+          "name": "Fineco AM MarketVectorTM Global Clean Energy Transition Sustainable UCITS ETF"
+        },
+        {
+          "ticker": "INRG.MI",
+          "isin": "IE00B1XNHC34",
+          "name": "iShares Global Clean Energy Transition UCITS ETF"
+        },
+        {
+          "ticker": "RENW.MI",
+          "isin": "IE00BK5BCH80",
+          "name": "L&G CLEAN ENERGY UCITS ETF"
+        },
+        {
+          "ticker": "GCLE.MI",
+          "isin": "IE00BLRB0242",
+          "name": "INVESCO GLOBAL CLEAN ENERGY UCITS ETF A"
+        },
+        {
+          "ticker": "RNRG.MI",
+          "isin": "IE00BLCHJH52",
+          "name": "GLOBAL X RENEW ENERGY PRODUCER UCITS ETF"
+        }
+      ]
+    },
+    {
+      "category": "Solare",
+      "tickers": [
+        {
+          "ticker": "RAYZ.MI",
+          "isin": "IE000XD7KCJ7",
+          "name": "GLOBAL X SOLAR UCITS ETF"
+        },
+        {
+          "ticker": "SOLR.MI",
+          "isin": "IE00BM8QRZ79",
+          "name": "INVESCO SOLAR ENERGY UCITS ETF ACC"
+        }
+      ]
+    },
+    {
+      "category": "Difesa",
+      "tickers": [
+        {
+          "ticker": "WDEF.MI",
+          "isin": "IE0002Y8CX98",
+          "name": "WisdomTree Europe Defence UCITS ETF EUR Acc"
+        },
+        {
+          "ticker": "NATE.MI",
+          "isin": "IE00041H4WT9",
+          "name": "Future of Defence Screened UCITS ETF - Accumulating"
+        },
+        {
+          "ticker": "IVDF.MI",
+          "isin": "IE000BRM9046",
+          "name": "Invesco Defence Innovation UCITS ETF"
+        },
+        {
+          "ticker": "DFND.MI",
+          "isin": "IE000U9ODG19",
+          "name": "iShares Glob Aerospc & Defence UCITS ETF"
+        },
+        {
+          "ticker": "DFNS.MI",
+          "isin": "IE000YYE6WK5",
+          "name": "VanEck Defense UCITS ETF"
+        }
+      ]
+    },
+    {
+      "category": "Nucleare",
+      "tickers": [
+        {
+          "ticker": "NCLR.MI",
+          "isin": "IE0003BJ2JS4",
+          "name": "WisdomTree Uranium and Nuclear Energy UCITS ETF USD Acc"
+        },
+        {
+          "ticker": "NUKZ.MI",
+          "isin": "IE0006WPPA00",
+          "name": "Infrastructure Capital Nuclear Renaissance UCITS ETF Accumulating ETF Share Class"
+        },
+        {
+          "ticker": "RCTR.MI",
+          "isin": "IE000J5PESP7",
+          "name": "First Trust Bloomberg Nuclear Power UCITS ETF"
+        },
+        {
+          "ticker": "NUCL.MI",
+          "isin": "IE000M7V94E1",
+          "name": "VanEck Uranium and Nuclear UCITS ETF"
+        },
+        {
+          "ticker": "URNU.MI",
+          "isin": "IE000NDWFGA5",
+          "name": "GLOBAL X URANIUM UCITS ETF"
+        }
+      ]
+    },
+    {
+      "category": "Acqua",
+      "tickers": [
+        {
+          "ticker": "WATC.MI",
+          "isin": "FR0014002CH1",
+          "name": "Amundi MSCI Water UCITS ETF Acc"
+        },
+        {
+          "ticker": "XDG6.MI",
+          "isin": "IE0007WJ6B10",
+          "name": "Xtrackers MSCI Global Clean Water & Sanitation UCITS ETF"
+        },
+        {
+          "ticker": "AQWA.MI",
+          "isin": "IE000BWKUES1",
+          "name": "GLOBAL X CLEAN WATER UCITS ETF"
+        },
+        {
+          "ticker": "H2O.MI",
+          "isin": "IE000Q8F0M81",
+          "name": "First Trust Nasdaq Clean Edge Global Water UCITS ETF USD Acc"
+        },
+        {
+          "ticker": "GLUG.MI",
+          "isin": "IE00BK5BC891",
+          "name": "L&G CLEAN WATER UCITS ETF"
+        }
+      ]
+    }
+  ]
+}
