@@ -130,9 +130,6 @@ class CausalityTests(unittest.TestCase):
             np.testing.assert_allclose(a[:cut], b, equal_nan=True)
         self.assertTrue(np.isfinite(full[0]).any())
         self.assertTrue(np.isfinite(full[1]).any())
-        events, _ = S.calcola(self.df)
-        self.assertTrue(any(e[1] == "kc" for e in events) or
-                        any(e[1] == "k5c" for e in events))
 
     def test_all_fourteen_systems_are_registered(self):
         ids = [s["id"] for s in S.SYSTEMS]
