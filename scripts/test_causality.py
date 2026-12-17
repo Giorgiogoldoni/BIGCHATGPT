@@ -1,4 +1,4 @@
-"""Test di causalita' dei 12 sistemi BIG: i segnali passati non devono cambiare
+"""Test di causalita' dei 14 sistemi BIG: i segnali passati non devono cambiare
 quando si aggiungono barre future. Eseguibile con: python -m unittest test_causality.py
 """
 import unittest
@@ -122,10 +122,10 @@ class CausalityTests(unittest.TestCase):
         np.testing.assert_array_equal(trend_prefix.to_numpy(), trend_a.iloc[:cut].to_numpy())
         np.testing.assert_array_equal(flip_prefix.to_numpy(), flip_a.iloc[:cut].to_numpy())
 
-    def test_all_twelve_systems_are_registered(self):
+    def test_all_fourteen_systems_are_registered(self):
         ids = [s["id"] for s in S.SYSTEMS]
-        self.assertEqual(len(ids), 12)
-        self.assertEqual(len(set(ids)), 12)
+        self.assertEqual(len(ids), 14)
+        self.assertEqual(len(set(ids)), 14)
 
 
 if __name__ == "__main__":
