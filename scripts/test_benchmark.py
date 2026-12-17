@@ -31,11 +31,11 @@ class BenchmarkTests(unittest.TestCase):
         full_past=[x[0] for x in full if x[0]<=str(df.index[249].date())]
         self.assertEqual(full_past,[x[0] for x in cut])
 
-    def test_benchmark_contains_12_big_systems_plus_candidate(self):
+    def test_benchmark_contains_14_big_systems_plus_candidate(self):
         import systems
-        self.assertEqual(len(systems.SYSTEMS),12)
+        self.assertEqual(len(systems.SYSTEMS),14)
         ids=[s["id"] for s in systems.SYSTEMS]+["chat_trend_pullback"]
-        self.assertEqual(len(ids),13); self.assertEqual(len(set(ids)),13)
+        self.assertEqual(len(ids),15); self.assertEqual(len(set(ids)),15)
 
     def test_leveraged_and_inverse_products_are_excluded(self):
         df=sample_df()
