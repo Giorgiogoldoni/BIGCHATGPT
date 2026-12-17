@@ -299,6 +299,7 @@ def ev_kamal5_cloud(df, ctx):
         elif pos == 1 and (c[i] < ll or not bull):
             pos = 0
             _esci(ctx, "k5c", i, c[i], "Breakout fallito o regime KAMA Cloud non più rialzista")
+    return out
 
 
 # ---------------- Registro ----------------
