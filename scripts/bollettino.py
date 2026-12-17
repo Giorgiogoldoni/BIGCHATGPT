@@ -1,4 +1,4 @@
-"""Genera il Bollettino quotidiano BIGCHATGPT integrando RAPTOR GEOGRAFIA e i motori BIG."""
+"""Genera il Bollettino BIGCHATGPT usando esclusivamente motori dei repository *ChatGPT."""
 import json
 import datetime as dt
 import urllib.request
@@ -7,31 +7,16 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-GEO_URL = "https://raw.githubusercontent.com/Giorgiogoldoni/raptor-geografia/main/geografia.json"
-HISTORY_URL = "https://giorgiogoldoni.github.io/BIGCHATGPT/data/bollettino_storico.json"
+GEO_BULLETIN_URL = "https://raw.githubusercontent.com/Giorgiogoldoni/geografiachatgpt/main/data/bollettino_geografico.json"
 
-AREAS = {
-    "Nord America": {
-        "weight": 15, "tickers": ["CSCA.MI", "CAHEUA.MI", "VUSA.MI", "WSPX.MI", "SPY5.MI", "LGUS.MI", "FLXU.MI", "NQSE.DE", "WNAS.MI", "CSNDX.MI", "QTOP.MI", "SXRU.DE", "NTSZ.DE", "DJE.PA", "WRTY.MI", "IUSE.MI", "SPXE.MI", "WSPE.MI"]
-    },
-    "Europa": {
-        "weight": 12, "tickers": ["MEUD.PA", "WS5X.MI", "C40.PA", "EXS1.DE", "IS3U.DE", "IAEX.AS", "XESD.DE", "UKE.MI", "CN1.PA", "XSMI.MI", "SVE.MI", "EST.MI", "WMIB.MI", "IMIB.MI", "FMI.MI", "CSMIB.MI"]
-    },
-    "Asia-Pacifico": {
-        "weight": 15, "tickers": ["INDO.PA", "FLXI.MI", "SPXJ.MI", "CSPXJ.MI", "SAUS.MI", "AUHEUA.MI", "MCHN.MI", "LCCN.MI", "HSTE.MI", "XCS3.DE", "XCS4.DE", "XBAS.DE", "XFVT.DE", "XPQP.DE", "XCHA.DE", "VJPE.MI", "SJPA.MI", "IJPE.MI", "FLXT.MI", "IQQF.DE", "SEMA.MI", "CSEMAS.MI"]
-    },
-    "America Latina": {
-        "weight": 10, "tickers": ["D5BI.DE", "IBZL.MI", "ALAT.MI", "LTAM.MI"]
-    },
-    "Medio Oriente": {
-        "weight": 4, "tickers": ["SAUDI.MI", "TUR.PA"]
-    },
-    "Africa": {
-        "weight": 4, "tickers": ["SRSA.MI", "LAFRI.MI"]
-    },
+AREA_CONFIG = {
+    "America del Nord": 15,
+    "Europa": 12,
+    "Asia e Pacifico": 15,
+    "Centro e Sud America": 10,
+    "Medio Oriente e Africa": 8,
+    "Global": 0,
 }
-GLOBAL = ["WRD.PA", "ISAC.MI", "IWDE.MI", "JRGE.MI", "NTSG.MI"]
-FACTORS = ["LEER.DE", "WWRD.MI", "NTSX.MI", "SP1E.MI", "XDEE.DE", "IAPD.MI"]
 
 
 def load_json(path, default=None):
@@ -42,8 +27,8 @@ def load_json(path, default=None):
 
 
 def fetch_json(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "BIGCHATGPT-bulletin/1.0"})
-    with urllib.request.urlopen(req, timeout=45) as response:
+    req = urllib.request.Request(url, headers={"User-Agent": "BIGCHATGPT-bulletin/2.0"})
+    with urllib.request.urlopen(req, timeout=60) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -55,117 +40,115 @@ def num(value):
         return None
 
 
-def average(rows, key):
+def avg(rows, key):
     values = [num(r.get(key)) for r in rows]
     values = [v for v in values if v is not None]
     return round(sum(values) / len(values), 2) if values else None
 
 
-def compact_row(row):
-    return {
-        "ticker": row.get("ticker"), "name": row.get("name"),
-        "price": num(row.get("price")), "score": num(row.get("score")),
-        "trend": row.get("trend"), "trend_rs": row.get("trend_rs"),
-        "buy_level": row.get("buy_level"), "perf7": num(row.get("perf7")),
-        "perf30": num(row.get("perf30")), "rsi": num(row.get("rsi")),
-        "adx": num(row.get("adx")), "k_pct": num(row.get("k_pct")), "er": num(row.get("er")),
-        "ao": num(row.get("ao")), "sar_bullish": bool(row.get("sar_bullish")),
-        "vortex_bullish": bool(row.get("vortex_bullish")), "rvi_bullish": bool(row.get("rvi_bullish")),
-        "stress_score": num(row.get("stress_score")),
-        "stress_flags": row.get("stress_flags") or [],
-        "mm_aligned": bool(row.get("mm_aligned")),
-        "regime": row.get("regime") or {},
-    }
+def compact_geo(row):
+    return {k: row.get(k) for k in (
+        "ticker", "name", "isin", "geography", "module", "group", "decision",
+        "momentum_1m", "momentum_3m", "momentum_6m", "momentum_12m",
+        "composite_momentum", "return_68d", "volatility_annual",
+        "modified_sharpe_candidate", "price", "sma200", "distance_sma200",
+        "above_sma200", "absolute_momentum_positive", "eligible_trend",
+        "observations", "price_date", "reason"
+    )}
 
 
-def area_view(name, cfg, by_ticker):
-    rows = [by_ticker[t] for t in cfg["tickers"] if t in by_ticker]
-    rows.sort(key=lambda r: (num(r.get("score")) if num(r.get("score")) is not None else -999), reverse=True)
-    green = sum(r.get("trend") == "VERDE" for r in rows)
-    red = sum(r.get("trend") == "ROSSO" for r in rows)
-    buy = [r for r in rows if r.get("buy_level") == "BUY3" and r.get("trend") == "VERDE" and r.get("trend_rs") == "VERDE" and r.get("mm_aligned") and r.get("sar_bullish") and r.get("vortex_bullish") and r.get("rvi_bullish") and num(r.get("stress_score")) is not None and num(r.get("stress_score")) <= 1]
-    watch = [r for r in rows if r.get("buy_level") == "WATCH"]
-    if buy:
-        stance = "SEGNALI POSITIVI"
-        reason = "Almeno uno strumento soddisfa BUY3, trend e forza relativa verdi, filtri tecnici allineati e stress contenuto."
-    elif rows and red / len(rows) >= 0.5:
-        stance = "DIFESA"
-        reason = "Prevalgono trend rossi: evitare anticipazioni e attendere stabilizzazione."
-    elif watch:
-        stance = "OSSERVARE"
-        reason = "Sono presenti strumenti in WATCH, ma manca una conferma piena per un segnale operativo."
+def area_view(name, weight, rows):
+    rows = sorted(rows, key=lambda r: (
+        num(r.get("modified_sharpe_candidate"))
+        if num(r.get("modified_sharpe_candidate")) is not None else -1e12
+    ), reverse=True)
+    positive = sum(bool(r.get("eligible_trend")) for r in rows)
+    negative = sum(
+        not bool(r.get("above_sma200")) and not bool(r.get("absolute_momentum_positive"))
+        for r in rows
+    )
+    candidates = [r for r in rows if r.get("decision") == "CANDIDATO ACQUISTO"]
+    if candidates:
+        stance = "CANDIDATI POSITIVI"
+        reason = "Sono presenti candidati con prezzo sopra SMA200 e momentum annuale e trimestrale positivo."
+    elif rows and negative / len(rows) >= 0.5:
+        stance = "PRUDENZA"
+        reason = "Prevalgono strumenti sotto SMA200 con momentum annuale negativo."
+    elif positive:
+        stance = "MISTA"
+        reason = "Il filtro di lungo periodo è superato da alcuni strumenti, ma manca conferma completa sul momentum a 3 mesi."
     else:
         stance = "ATTENDERE"
-        reason = "Non emerge una confluenza sufficiente di segnali positivi."
+        reason = "Non emerge una confluenza sufficiente dei filtri quantitativi."
     return {
-        "name": name, "weight": cfg["weight"], "count": len(rows),
-        "green": green, "red": red, "avg_score": average(rows, "score"),
-        "avg_perf7": average(rows, "perf7"), "avg_perf30": average(rows, "perf30"),
-        "avg_stress": average(rows, "stress_score"), "stance": stance,
-        "reason": reason, "leaders": [compact_row(r) for r in rows[:5]],
-        "buy_candidates": [compact_row(r) for r in buy],
+        "name": name, "weight": weight, "count": len(rows),
+        "green": positive, "red": negative,
+        "avg_score": avg(rows, "composite_momentum"),
+        "avg_perf7": avg(rows, "momentum_1m"),
+        "avg_perf30": avg(rows, "momentum_3m"),
+        "avg_stress": None, "stance": stance, "reason": reason,
+        "leaders": [compact_geo(r) for r in rows[:8]],
+        "buy_candidates": [compact_geo(r) for r in candidates],
     }
 
 
 def build():
     DATA.mkdir(exist_ok=True)
-    try:
-        geo = fetch_json(GEO_URL)
-        (DATA / "geografia.json").write_text(json.dumps(geo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        geo_source = "RAPTOR GEOGRAFIA live"
-    except Exception as exc:
-        geo = load_json(DATA / "geografia.json", {})
-        geo_source = "ultimo RAPTOR disponibile" if geo else "non disponibile"
-        print("ATTENZIONE: download RAPTOR non riuscito:", repr(exc)[:180])
 
-    paesi = (geo.get("paesi") or {}).get("all") or []
-    new_area = (geo.get("new_area") or {}).get("all") or []
-    by_ticker = {}
-    for row in paesi + new_area:
-        if row.get("ticker"):
-            by_ticker[row["ticker"]] = row
+    # La sola fonte geografica ammessa è il motore indipendente di GeografiaChatGPT.
+    geo_archive = fetch_json(GEO_BULLETIN_URL)
+    editions = geo_archive.get("editions") or []
+    if not editions:
+        raise RuntimeError("Archivio GeografiaChatGPT vuoto: bollettino non generato.")
+    geo = max(editions, key=lambda x: (x.get("date", ""), x.get("generated_at", "")))
+    if not geo.get("snapshot_rows") or not geo.get("engine_generated_at"):
+        raise RuntimeError("Edizione GeografiaChatGPT incompleta: rifiuto dati non verificabili.")
+
+    geo_rows = geo.get("snapshot_rows") or []
+    by_module = {name: [r for r in geo_rows if r.get("module") == name]
+                 for name in AREA_CONFIG}
+    areas = [area_view(name, weight, by_module[name])
+             for name, weight in AREA_CONFIG.items() if name != "Global"]
+    global_rows = [compact_geo(r) for r in geo_rows if str(r.get("group", "")).startswith("global|")]
+    factor_rows = [compact_geo(r) for r in (geo.get("factors") or [])]
+
+    trend_counts = {
+        "VERDE": sum(bool(r.get("eligible_trend")) for r in geo_rows),
+        "ROSSO": sum(not bool(r.get("above_sma200")) and not bool(r.get("absolute_momentum_positive")) for r in geo_rows),
+    }
+    trend_counts["GRIGIO"] = max(0, len(geo_rows) - trend_counts["VERDE"] - trend_counts["ROSSO"])
+    positive_share = trend_counts["VERDE"] / max(1, len(geo_rows))
+    if positive_share >= 0.60:
+        risk_label = "QUADRO FAVOREVOLE"
+        risk_text = "La maggioranza degli strumenti supera il filtro di trend: prezzo sopra SMA200 e momentum a 12 mesi positivo."
+    elif positive_share < 0.35:
+        risk_label = "PRUDENZA"
+        risk_text = "Una quota contenuta degli strumenti supera il filtro di trend. Evitare di anticipare i segnali."
+    else:
+        risk_label = "QUADRO MISTO"
+        risk_text = "La partecipazione al trend è intermedia: selettività e conferme sui diversi orizzonti restano importanti."
 
     big = load_json(DATA / "index.json", {}) or {}
     score = load_json(DATA / "score.json", {}) or {}
     audit = load_json(DATA / "reversion_audit.json", {}) or {}
-    score_rows = [r for r in score.get("rows", []) if r.get("eligible") is True]
-    score_rows.sort(key=lambda r: num(r.get("score")) if num(r.get("score")) is not None else -999, reverse=True)
-
-    areas = [area_view(name, cfg, by_ticker) for name, cfg in AREAS.items()]
-    global_rows = [compact_row(by_ticker[t]) for t in GLOBAL if t in by_ticker]
-    factor_rows = [compact_row(by_ticker[t]) for t in FACTORS if t in by_ticker]
-    area_tickers = {ticker for cfg in AREAS.values() for ticker in cfg["tickers"]}
-    all_geo = [by_ticker[t] for t in area_tickers if t in by_ticker]
-    trend_counts = {s: sum(r.get("trend") == s for r in all_geo) for s in ("VERDE", "GRIGIO", "ROSSO")}
-    vix = num(geo.get("vix"))
-    vix_regime = geo.get("vix_regime", "n.d.")
-    if vix is not None and vix >= 25:
-        risk_label = "RISCHIO ELEVATO"
-        risk_text = "VIX sopra 25: regime di volatilità elevata. Ridurre l'aggressività e pretendere conferme."
-    elif vix is not None and vix >= 20:
-        risk_label = "PRUDENZA"
-        risk_text = "Volatilità sopra la fascia tranquilla: privilegiare ingressi graduali e segnali confermati."
-    else:
-        risk_label = "REGIME ORDINARIO"
-        risk_text = "Volatilità non elevata secondo la soglia del bollettino; restano validi i filtri tecnici."
-    if not all_geo:
-        risk_text += " Dati geografici non disponibili: non formulare decisioni per area."
-
     big_rows = big.get("righe", [])
     recent_signals = []
     for row in big_rows:
         dates = row.get("s") or {}
         if dates:
-            last = max(str(d) for d in dates.values())
-            recent_signals.append({"ticker": row.get("t"), "name": row.get("n"), "date": last, "count": len(dates)})
+            recent_signals.append({
+                "ticker": row.get("t"), "name": row.get("n"),
+                "date": max(str(d) for d in dates.values()), "count": len(dates)
+            })
     recent_signals.sort(key=lambda r: r["date"], reverse=True)
 
-    audit_rows = audit.get("tickers", [])
+    score_rows = [r for r in score.get("rows", []) if r.get("eligible") is True]
+    score_rows.sort(key=lambda r: num(r.get("score")) if num(r.get("score")) is not None else -999, reverse=True)
+
     mr = {"trades": 0, "open": 0, "closed": 0}
     smr = {"trades": 0, "open": 0, "closed": 0}
-    for row in audit_rows:
-        system = row.get("system")
-        target = mr if system == "mr" else smr if system == "smr" else None
+    for row in audit.get("tickers", []):
+        target = mr if row.get("system") == "mr" else smr if row.get("system") == "smr" else None
         if target is None:
             continue
         trades = row.get("trades") or []
@@ -175,43 +158,55 @@ def build():
 
     today = dt.datetime.now(ZoneInfo("Europe/Rome")).date().isoformat()
     generated = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    price_date = geo.get("price_date") or "non disponibile"
     summary = (
-        f"Il monitoraggio geografico registra {trend_counts['VERDE']} strumenti in trend verde, "
-        f"{trend_counts['GRIGIO']} grigi e {trend_counts['ROSSO']} rossi. "
-        + (f"Il VIX a {vix:.2f} impone prudenza." if vix is not None and vix >= 25 else
-           f"Il VIX è a {vix:.2f}." if vix is not None else "Il VIX non è disponibile.")
+        f"GeografiaChatGPT: {len(geo_rows)} strumenti geografici calcolati sui dati disponibili al {price_date}; "
+        f"{trend_counts['VERDE']} superano il filtro di trend, {trend_counts['GRIGIO']} sono intermedi e "
+        f"{trend_counts['ROSSO']} non superano né il filtro SMA200 né il momentum annuale. "
+        f"Il motore BIGCHATGPT monitora inoltre {len(big_rows)} ETF."
     )
+
     payload = {
-        "date": today, "generated": generated, "geo_updated": geo.get("updated_display") or geo.get("updated_at"),
-        "geo_source": geo_source, "vix": vix, "vix_regime": vix_regime,
-        "risk_label": risk_label, "risk_text": risk_text, "summary": summary,
-        "trend_counts": trend_counts, "areas": areas,
+        "date": today, "generated": generated,
+        "geo_updated": geo.get("engine_generated_at"),
+        "geo_source": "GeografiaChatGPT · geografia-motore",
+        "geo_price_date": price_date,
+        "risk_label": risk_label, "risk_text": risk_text,
+        "summary": summary, "trend_counts": trend_counts, "areas": areas,
         "global": global_rows, "factors": factor_rows,
         "big": {"generated": big.get("gen"), "universe": len(big_rows),
                 "recent_signals": recent_signals[:12]},
-        "top20": {"generated": score.get("generated"), "period": score.get("period"),
-                  "rows": [{k: r.get(k) for k in ("t", "name", "score", "score20", "score40", "score60", "roc20", "roc40", "roc60", "rsi14", "adx14", "atr_pct", "date", "coverage")} for r in score_rows[:20]]},
+        "top20": {
+            "generated": score.get("generated"), "period": score.get("period"),
+            "rows": [{k: r.get(k) for k in (
+                "t", "name", "score", "score20", "score40", "score60",
+                "roc20", "roc40", "roc60", "rsi14", "adx14", "atr_pct", "date", "coverage"
+            )} for r in score_rows[:20]]
+        },
         "mean_reversion": {"generated": audit.get("generated"), "mr": mr, "smr": smr},
         "method": {
-            "geography": "RAPTOR GEOGRAFIA: KAMA, Kaufman ER, Awesome Oscillator, SAR, Vortex, RVI, RSI, ADX, performance 7/30 sedute e stress flags.",
+            "geography": "GeografiaChatGPT: momentum 1/3/6/12 mesi, momentum composito 40/30/30 e filtro trend prezzo > SMA200 + momentum 12 mesi positivo.",
+            "global": "Gli ETF Global sono separati dalle classifiche geografiche.",
+            "factors": "I fattori sono classificati separatamente dai Paesi e dalle aree.",
             "big": "BIGCHATGPT: segnali dei sistemi Trend, Momentum, Indicatori, Inversione e Breakout.",
             "top20": "Score tecnico 0–100 sui tre orizzonti 20/40/60 sedute; non è una previsione di rendimento.",
-            "decision": "Le etichette sono filtri tecnici descrittivi. BUY3 richiede livello BUY3, trend e forza relativa VERDE, medie allineate, SAR/Vortex/RVI rialzisti e stress score ≤1; BUY2/BUY1 sono anticipatori e WATCH non equivale a comprare.",
+            "decision": "CANDIDATO ACQUISTO richiede prezzo sopra SMA200, momentum 12 mesi positivo e momentum 3 mesi positivo. È una classificazione quantitativa, non un ordine automatico.",
+            "provenance": "Sono ammessi esclusivamente dati e segnali prodotti dai repository il cui nome termina con ChatGPT. Nessun feed o segnale RAPTOR è ammesso."
         },
     }
-    (DATA / "bollettino.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (DATA / "bollettino.json").write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
 
-    history = []
-    try:
-        history = fetch_json(HISTORY_URL).get("issues", [])
-    except Exception:
-        pass
-    history = [x for x in history if x.get("date") != today]
-    history.append(payload)
-    history.sort(key=lambda x: x.get("date", ""))
-    history = history[-365:]
-    (DATA / "bollettino_storico.json").write_text(json.dumps({"updated": generated, "issues": history}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print("Bollettino generato:", today, "| geo:", geo_source, "| aree:", len(areas), "| storico:", len(history))
+    # Non riutilizzare lo storico precedente: conteneva edizioni con dati RAPTOR.
+    # Da questa versione l'archivio riparte esclusivamente da fonti *ChatGPT.
+    history = [payload]
+    (DATA / "bollettino_storico.json").write_text(
+        json.dumps({"updated": generated, "issues": history}, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8"
+    )
+    print("Bollettino generato:", today, "| fonte geografica: GeografiaChatGPT",
+          "| strumenti geografici:", len(geo_rows), "| storico pulito:", len(history))
 
 
 if __name__ == "__main__":
