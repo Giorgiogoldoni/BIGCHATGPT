@@ -61,7 +61,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const fmt=(v,d=1)=>v==null||v===""?"—":Number(v).toFixed(d).replace(".",",");
 const pct=v=>v==null?"—":(v>0?"+":"")+fmt(v,2)+"%";
 const cls=v=>v==null?"":v<0?"neg":"pos";
-const stanceClass=s=>s==="SEGNALI POSITIVI"?"good":s==="DIFESA"?"bad":"warn";
+const stanceClass=s=>(s==="SEGNALI POSITIVI"||s==="CANDIDATI POSITIVI")?"good":(s==="DIFESA"||s==="PRUDENZA")?"bad":"warn";
 function table(rows,mode="quant"){
  if(!rows||!rows.length)return '<div class="empty">Nessun dato disponibile per questa sezione.</div>';
  if(mode==="top")return '<div class="scroll"><table><thead><tr><th>#</th><th>Ticker</th><th>Score</th><th>+20</th><th>+40</th><th>+60</th><th>ROC 20</th><th>RSI</th><th>ADX</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(r.t)+'</b></td><td class="num"><b>'+fmt(r.score)+'</b></td><td class="num">'+fmt(r.score20)+'</td><td class="num">'+fmt(r.score40)+'</td><td class="num">'+fmt(r.score60)+'</td><td class="num '+cls(r.roc20)+'">'+pct(r.roc20)+'</td><td class="num">'+fmt(r.rsi14)+'</td><td class="num">'+fmt(r.adx14)+'</td></tr>').join("")+'</tbody></table></div>';
