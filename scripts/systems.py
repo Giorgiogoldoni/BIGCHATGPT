@@ -236,11 +236,15 @@ KAMA_CLOUD_FAST, KAMA_CLOUD_SLOW = 0.666, 0.0645
 def _kama_cloud_line(values, length):
     """KAMA Cloud TradingView: ER(length), costanti 0.666/0.0645, seed sulla prima barra utile."""
     x = np.asarray(values, dtype=float); out = np.full(len(x), np.nan)
-    if len(x) <= length: return out
-    out[length] = x[length]
-    for i in range(length + 1, len(x)):
+    first = next((i for i, v in enumerate(x) if np.isfinite(v)), None)
+    if first is None or len(x) - first <= length: return out
+    seed = first + length
+    out[seed] = x[seed]
+    for i in range(seed + 1, len(x)):
+        window = x[i - length:i + 1]
+        if not np.all(np.isfinite(window)): continue
         change = abs(x[i] - x[i - length])
-        volatility = np.abs(np.diff(x[i - length:i + 1])).sum()
+        volatility = np.abs(np.diff(window)).sum()
         er = change / volatility if volatility else 0.0
         sc = (er * (KAMA_CLOUD_FAST - KAMA_CLOUD_SLOW) + KAMA_CLOUD_SLOW) ** 2
         out[i] = out[i - 1] + sc * (x[i] - out[i - 1])
