@@ -371,7 +371,7 @@ USCITE = {
 }
 # Indicatori solo grafici (nessuna freccia, nessuna posizione): compaiono nel PDF delle regole.
 REGOLE_GRAFICO = [
-    "KAMA Cloud (nuvola): replica dello script TradingView 'KAMA Cloud' di mertenes3. Solo grafico, spenta di default (casella sopra il grafico); non genera segnali ne' posizioni.",
+    "KAMA Cloud: replica dello script TradingView di mertenes3. Genera ora il sistema autonomo KC e filtra il breakout Kamal 5 nel sistema K5+KC.",
     "Si calcolano 19 KAMA su ohlc4 con lunghezze 5, 10, 15 ... 90 e 100 (costanti veloce 0,666 e lenta 0,0645). Distanza media = media delle 18 distanze relative tra KAMA adiacenti: (KAMA corta - KAMA lunga) / KAMA lunga.",
     "Linea 1 = KAMA 100 sulla chiusura. Linea 2 = linea 1 x (1 + 10 x distanza media). Linea 3 = KAMA 10 calcolata sulla linea 2.",
     "Riempimento tra linea 1 e linea 2: verde se la distanza media e' positiva, rosso se negativa. Riempimento tra linea 2 e linea 3: verde se la linea 2 e' sopra la linea 3, rosso altrimenti.",
