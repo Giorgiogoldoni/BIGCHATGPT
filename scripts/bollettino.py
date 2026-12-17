@@ -191,14 +191,14 @@ def build():
             "big": "BIGCHATGPT: segnali dei sistemi Trend, Momentum, Indicatori, Inversione e Breakout.",
             "top20": "Score tecnico 0–100 sui tre orizzonti 20/40/60 sedute; non è una previsione di rendimento.",
             "decision": "CANDIDATO ACQUISTO richiede prezzo sopra SMA200, momentum 12 mesi positivo e momentum 3 mesi positivo. È una classificazione quantitativa, non un ordine automatico.",
-            "provenance": "Sono ammessi esclusivamente dati e segnali prodotti dai repository il cui nome termina con ChatGPT. Nessun feed o segnale RAPTOR è ammesso."
+            "provenance": "Sono ammessi esclusivamente dati e segnali prodotti dai repository il cui nome termina con ChatGPT."
         },
     }
     (DATA / "bollettino.json").write_text(
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
 
-    # Non riutilizzare lo storico precedente: conteneva edizioni con dati RAPTOR.
+    # Non riutilizzare lo storico precedente: le edizioni pregresse non rispettavano il nuovo vincolo di provenienza.
     # Da questa versione l'archivio riparte esclusivamente da fonti *ChatGPT.
     history = [payload]
     (DATA / "bollettino_storico.json").write_text(
