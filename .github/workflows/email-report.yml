@@ -99,6 +99,55 @@ jobs:
               big_data = data.get("big", {}) or {}
               recent = big_data.get("recent_signals", []) or []
               total_geo = green + grey + red
+
+              # Sintesi iniziale: massimo 15 opportunità complessive, con provenienza e stato.
+              # Selezione limitata a 5 per motore; nessun candidato viene inventato se il feed manca.
+              summary_rows = []
+              geo_pool = []
+              for area in data.get("areas", []):
+                  geo_pool.extend(area.get("buy_candidates", []) or [])
+              geo_pool.extend(data.get("global", []) or [])
+              geo_pool.extend(data.get("factors", []) or [])
+              seen_geo = set()
+              geo_pool = [r for r in geo_pool if r.get("ticker") and not (
+                  r.get("ticker") in seen_geo or seen_geo.add(r.get("ticker"))
+              )]
+              geo_pool.sort(key=lambda r: float(r.get("score", r.get("momentum_composite", 0)) or 0), reverse=True)
+              for row in geo_pool[:5]:
+                  summary_rows.append((
+                      "GEOGRAFIA", row.get("ticker"), row.get("decision", "CANDIDATO"),
+                      row.get("reason") or f"Momentum 3m {row.get('momentum_3m', 'n.d.')}% · 12m {row.get('momentum_12m', 'n.d.')}%"
+                  ))
+
+              big_pool = (data.get("top20") or {}).get("rows", []) or []
+              big_pool = sorted(big_pool, key=lambda r: float(r.get("score", 0) or 0), reverse=True)
+              for row in big_pool[:5]:
+                  summary_rows.append((
+                      "BIG", row.get("t", row.get("ticker", "n.d.")), "RANKING TECNICO — verificare segnale",
+                      f"Score {row.get('score', 'n.d.')} · ROC20 {row.get('roc20', 'n.d.')}% · RSI {row.get('rsi14', 'n.d.')}"
+                  ))
+
+              sniper_pool = []
+              if sniper_scan and sniper_three_x and sniper_paper:
+                  for key, direction in (("LONG_ETP", "LONG"), ("SHORT_ETP", "SHORT")):
+                      group = (sniper_three_x.get("groups", {}) or {}).get(key, {}) or {}
+                      for row in (group.get("buy_candidates", []) or []):
+                          sniper_pool.append((row, direction))
+                  sniper_pool.sort(key=lambda item: float(item[0].get("score", 0) or 0), reverse=True)
+                  for row, direction in sniper_pool[:5]:
+                      summary_rows.append((
+                          "SNIPER PAPER", row.get("symbol", "n.d."), direction + " — SOLO SIMULAZIONE",
+                          f"Score {row.get('score', 'n.d.')} · ROC20 {row.get('roc20_pct', 'n.d.')}% · ATR {row.get('atr14_pct', 'n.d.')}%"
+                      ))
+
+              lines += ["MIGLIORI OPPORTUNITÀ — SINTESI (massimo 15 codici)"]
+              if summary_rows:
+                  for source, ticker, stance, reason in summary_rows[:15]:
+                      lines.append(f"- [{source}] {ticker} · {stance} · {reason}")
+              else:
+                  lines.append("Nessuna opportunità verificabile disponibile nei feed correnti.")
+              lines += ["", "La sintesi è una shortlist, non un ordine automatico; i candidati SNIPER sono esclusivamente PAPER.", ""]
+
               if sniper_scan and sniper_three_x and sniper_paper:
                   sn_status = sniper_scan.get("market_data_freshness", "n.d.")
                   sn_status_label = "AGGIORNATO" if sn_status == "FRESH" else "DA VERIFICARE"
