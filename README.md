@@ -14,4 +14,4 @@ La pagina `top20.html` mostra lo score tecnico 0–100 per orizzonti +20/+40/+60
 
 ## Bollettino quotidiano
 
-La pagina `bollettino.html` integra i dati geografici del repository RAPTOR GEOGRAFIA con BIG, TOP20 e audit MR/SMR. Il generatore `scripts/bollettino.py` crea `data/bollettino.json` e aggiorna `data/bollettino_storico.json`, mantenendo un archivio fino a 365 edizioni. Le aree geografiche sono separate da Global e fattori; i segnali positivi richiedono conferme multi-indicatore. La pagina viene pubblicata dal workflow `Aggiorna BIGCHATGPT`.
+La pagina `bollettino.html` integra esclusivamente fonti dei repository `*ChatGPT`: GeografiaChatGPT per regime quantitativo, aree, ETF globali e fattori; BIGCHATGPT per attività dei sistemi, score e audit MR/SMR. L'email operativa aggiunge una sezione autonoma SNIPERCHATGPT con stato scanner, portafoglio simulato e ranking 3x LONG/SHORT. I candidati SNIPER sono classifiche da monitorare, non ordini automatici; le posizioni sono paper. Il regime iniziale deriva dalla partecipazione al trend di GeografiaChatGPT, non dal VIX. La pagina viene pubblicata dal workflow `Aggiorna BIGCHATGPT`.
