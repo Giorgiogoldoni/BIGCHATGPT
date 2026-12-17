@@ -10,7 +10,7 @@ import core_engine as G
 CHAND_ATR = 3.0          # stop comune: massimo dall'ingresso - 3 x ATR14 (stesso moltiplicatore del motore di azionario)
 TEMPO_MAX_INV = 20       # Inversione: uscita a tempo se la KAMA veloce non la chiude prima
 USCITA_RECENTE_GG = 5    # stato ESCI: posizione Trend chiusa negli ultimi 5 giorni di calendario
-FAM_TREND = ("core", "azb", "sbb", "psar", "adx", "ema")
+FAM_TREND = ("core", "azb", "sbb", "psar", "adx", "ema", "kc")
 COOLDOWN_GIORNI = 10   # come il ledger di azionario: stesso ticker + stesso sistema, niente doppioni entro 10 giorni
 MINTICK = 0.01
 MOM_LEN = 12
@@ -228,6 +228,75 @@ def ev_kamal5(df, ctx):
     return out
 
 
+
+# ---------------- KAMA Cloud: regime direzionale e filtro breakout ----------------
+KAMA_CLOUD_LENGTHS = tuple(list(range(5, 95, 5)) + [100])
+KAMA_CLOUD_FAST, KAMA_CLOUD_SLOW = 0.666, 0.0645
+
+def _kama_cloud_line(values, length):
+    """KAMA Cloud TradingView: ER(length), costanti 0.666/0.0645, seed sulla prima barra utile."""
+    x = np.asarray(values, dtype=float); out = np.full(len(x), np.nan)
+    if len(x) <= length: return out
+    out[length] = x[length]
+    for i in range(length + 1, len(x)):
+        change = abs(x[i] - x[i - length])
+        volatility = np.abs(np.diff(x[i - length:i + 1])).sum()
+        er = change / volatility if volatility else 0.0
+        sc = (er * (KAMA_CLOUD_FAST - KAMA_CLOUD_SLOW) + KAMA_CLOUD_SLOW) ** 2
+        out[i] = out[i - 1] + sc * (x[i] - out[i - 1])
+    return out
+
+def kama_cloud_series(df):
+    """Replica causale della nuvola già disegnata in grafico.html."""
+    ohlc4 = (df["Open"].to_numpy(float) + df["High"].to_numpy(float) +
+             df["Low"].to_numpy(float) + df["Close"].to_numpy(float)) / 4.0
+    close = df["Close"].to_numpy(float)
+    lines = [_kama_cloud_line(ohlc4, n) for n in KAMA_CLOUD_LENGTHS]
+    base = _kama_cloud_line(close, 100)
+    td = np.full(len(close), np.nan); cloud = np.full(len(close), np.nan)
+    for i in range(len(close)):
+        if not np.isfinite(base[i]) or any(not np.isfinite(x[i]) for x in lines): continue
+        gaps = [(lines[k][i] - lines[k + 1][i]) / lines[k + 1][i]
+                for k in range(18) if lines[k + 1][i] != 0]
+        if len(gaps) != 18: continue
+        td[i] = float(np.mean(gaps)); cloud[i] = base[i] * (1.0 + td[i] * 10.0)
+    cma = _kama_cloud_line(cloud, 10)
+    return base, cloud, td, cma
+
+def _cloud_bull(base, cloud, td, cma, close, i):
+    return (np.isfinite(base[i]) and np.isfinite(cloud[i]) and np.isfinite(td[i]) and
+            np.isfinite(cma[i]) and td[i] > 0 and cloud[i] > cma[i] and
+            close[i] > max(base[i], cloud[i], cma[i]))
+
+def ev_kama_cloud(df, ctx):
+    """BUY al passaggio a regime rialzista confermato; EXIT al venir meno del regime."""
+    c = df["Close"].to_numpy(float); base, cloud, td, cma = kama_cloud_series(df)
+    out = []; prev = False
+    for i in range(len(c)):
+        bull = _cloud_bull(base, cloud, td, cma, c, i)
+        if bull and not prev:
+            out.append((i, float(c[i]), "KC BUY", "KAMA Cloud: prezzo sopra le tre linee, TD positivo e cloud sopra CMA"))
+        elif prev and not bull:
+            _esci(ctx, "kc", i, c[i], "Regime KAMA Cloud non più rialzista")
+        prev = bull
+    return out
+
+def ev_kamal5_cloud(df, ctx):
+    """Breakout Kamal 5 ammesso solo con regime KAMA Cloud rialzista."""
+    h, l, c = (df[k].to_numpy(float) for k in ("High", "Low", "Close"))
+    base, cloud, td, cma = kama_cloud_series(df)
+    out = []; pos = 0
+    for i in range(KAMAL_LEN, len(c)):
+        bull = _cloud_bull(base, cloud, td, cma, c, i)
+        hh = h[i - KAMAL_LEN:i].max(); ll = l[i - KAMAL_LEN:i].min()
+        if bull and c[i] > hh and pos != 1:
+            pos = 1
+            out.append((i, float(c[i]), "K5+KC", "Breakout sopra massimo 5 barre con regime KAMA Cloud rialzista"))
+        elif pos == 1 and (c[i] < ll or not bull):
+            pos = 0
+            _esci(ctx, "k5c", i, c[i], "Breakout fallito o regime KAMA Cloud non più rialzista")
+
+
 # ---------------- Registro ----------------
 SYSTEMS = [
  dict(id="mom", nome="Momentum", colore="#1d4ed8", fn=ev_momentum,
@@ -267,6 +336,11 @@ SYSTEMS = [
               "Canale a 5 barre: massimo e minimo delle 5 barre precedenti (la barra corrente e' esclusa). BUY = chiusura sopra il massimo, solo se non si e' gia' long.",
               "SELL = chiusura sotto il minimo, solo se non si e' gia' short. Il SELL non si disegna ma chiude il long: dopo un SELL si puo' avere un nuovo BUY.",
               "Nella confluenza e' una famiglia a se' (Breakout). Segnale molto sensibile: nei periodi laterali da' molti falsi segnali, spesso per pochi centesimi di scarto."]),
+
+ dict(id="kc", nome="KAMA Cloud", colore="#16a34a", fn=ev_kama_cloud,
+      regole=["Sistema autonomo basato sulla replica della KAMA Cloud già presente nel grafico.", "BUY quando TD è positivo, cloud sopra CMA e chiusura sopra KAMA100, cloud e CMA. EXIT quando una delle condizioni viene meno."]),
+ dict(id="k5c", nome="Kamal 5 + KAMA Cloud", colore="#0d9488", fn=ev_kamal5_cloud,
+      regole=["Breakout Kamal 5 (massimo delle 5 barre precedenti) ammesso solo quando il regime KAMA Cloud è rialzista.", "EXIT se la chiusura scende sotto il minimo delle 5 barre precedenti oppure il regime Cloud cessa di essere rialzista."]),
  dict(id="mr", nome="Mean Reversion", colore="#854d0e", fn=ev_mr,
       regole=["Prezzo sotto banda di Bollinger inferiore (20, 2), RSI14<30 e Hurst 60<0,45 (titolo che oscilla). Uscita alla banda superiore."]),
  dict(id="smr", nome="Super Mean Reversion", colore="#475569", fn=ev_smr,
