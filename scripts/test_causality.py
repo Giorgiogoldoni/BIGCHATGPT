@@ -122,6 +122,18 @@ class CausalityTests(unittest.TestCase):
         np.testing.assert_array_equal(trend_prefix.to_numpy(), trend_a.iloc[:cut].to_numpy())
         np.testing.assert_array_equal(flip_prefix.to_numpy(), flip_a.iloc[:cut].to_numpy())
 
+    def test_kama_cloud_is_causal_and_has_valid_values(self):
+        full = S.kama_cloud_series(self.df)
+        cut = 800
+        prefix = S.kama_cloud_series(self.df.iloc[:cut])
+        for a, b in zip(full, prefix):
+            np.testing.assert_allclose(a[:cut], b, equal_nan=True)
+        self.assertTrue(np.isfinite(full[0]).any())
+        self.assertTrue(np.isfinite(full[1]).any())
+        events, _ = S.calcola(self.df)
+        self.assertTrue(any(e[1] == "kc" for e in events) or
+                        any(e[1] == "k5c" for e in events))
+
     def test_all_fourteen_systems_are_registered(self):
         ids = [s["id"] for s in S.SYSTEMS]
         self.assertEqual(len(ids), 14)
