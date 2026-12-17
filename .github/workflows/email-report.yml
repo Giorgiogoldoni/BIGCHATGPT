@@ -63,7 +63,7 @@ jobs:
           local_time = updated.astimezone(ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y alle %H:%M")
           ok = conclusion == "success"
           status = "COMPLETATO CON SUCCESSO" if ok else f"TERMINATO CON ESITO: {conclusion.upper()}"
-          subject = f"BIGCHATGPT — bollettino operativo {status}"
+          subject = f"Bollettino consolidato — BIGCHATGPT · SNIPERCHATGPT · GEOGRAFIACHATGPT {status}"
 
           lines = [
               "BIGCHATGPT — BOLLETTINO OPERATIVO",
@@ -73,6 +73,22 @@ jobs:
           ]
 
           report_path = Path("site/data/bollettino.json")
+          # I tre motori del report vengono letti separatamente e mostrati con provenienza esplicita.
+          def fetch_remote_json(url):
+              request = urllib.request.Request(url, headers={"User-Agent": "BIGCHATGPT-bulletin/1.0", "Cache-Control": "no-cache"})
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  return json.loads(response.read().decode("utf-8"))
+
+          sniper_base = "https://raw.githubusercontent.com/Giorgiogoldoni/sniperchatgpt/main/data/"
+          sniper_scan = sniper_three_x = sniper_paper = None
+          sniper_error = None
+          try:
+              sniper_scan = fetch_remote_json(sniper_base + "last_scan_report.json")
+              sniper_three_x = fetch_remote_json(sniper_base + "three_x_signals.json")
+              sniper_paper = fetch_remote_json(sniper_base + "paper_summary.json")
+          except Exception as exc:
+              sniper_error = type(exc).__name__
+
           if report_path.exists():
               data = json.loads(report_path.read_text(encoding="utf-8"))
               counts = data.get("trend_counts", {}) or {}
@@ -80,7 +96,22 @@ jobs:
               grey = counts.get("GRIGIO", 0)
               red = counts.get("ROSSO", 0)
               total_geo = green + grey + red
+              big_data = data.get("big", {}) or {}
+              recent = big_data.get("recent_signals", []) or []
+              total_geo = green + grey + red
+              if sniper_scan and sniper_three_x and sniper_paper:
+                  sn_status = sniper_scan.get("market_data_freshness", "n.d.")
+                  sn_status_label = "AGGIORNATO" if sn_status == "FRESH" else "DA VERIFICARE"
+                  sn_scan_line = f"SNIPERCHATGPT: {sn_status_label} · {sniper_scan.get('status_counts', {}).get('OK', 0)} analizzati · {sniper_paper.get('positions_open', 0)} posizioni paper aperte · {sniper_paper.get('pending_entries', 0)} ingressi in attesa."
+              else:
+                  sn_scan_line = f"SNIPERCHATGPT: feed non disponibile ({sniper_error or 'n.d.'}); nessun dato precedente riutilizzato."
               lines += [
+                  "QUADRO DEI TRE SISTEMI",
+                  f"BIGCHATGPT: universo {big_data.get('universe', 'n.d.')} ETF · {len(recent)} date recenti di attività · feed {'disponibile' if data.get('date') else 'da verificare'}.",
+                  f"GEOGRAFIACHATGPT: {total_geo} strumenti · VERDE {green} · GRIGIO {grey} · ROSSO {red} · prezzi al {data.get('geo_price_date', 'n.d.')}.",
+                  sn_scan_line,
+                  "I segnali SNIPER sono PAPER: non sono ordini né posizioni reali.",
+                  "",
                   "SINTESI RAPIDA",
                   f"REGIME: {data.get('risk_label', 'n.d.')}",
                   f"TREND: VERDE {green} · GRIGIO {grey} · ROSSO {red} (su {total_geo} strumenti)",
@@ -155,17 +186,9 @@ jobs:
                   )
 
               # SNIPERCHATGPT: feed autonomo; i candidati 3x sono ranking, non ordini.
-              def fetch_remote_json(url):
-                  request = urllib.request.Request(url, headers={"User-Agent": "BIGCHATGPT-bulletin/1.0"})
-                  with urllib.request.urlopen(request, timeout=25) as response:
-                      return json.loads(response.read().decode("utf-8"))
-
               lines += ["", "SNIPERCHATGPT — LEVA, SHORT E MATERIE PRIME"]
-              try:
-                  base = "https://raw.githubusercontent.com/Giorgiogoldoni/sniperchatgpt/main/data/"
-                  scan = fetch_remote_json(base + "last_scan_report.json")
-                  three_x = fetch_remote_json(base + "three_x_signals.json")
-                  paper = fetch_remote_json(base + "paper_summary.json")
+              if sniper_scan and sniper_three_x and sniper_paper:
+                  scan, three_x, paper = sniper_scan, sniper_three_x, sniper_paper
                   observed = scan.get("observed_last_market_date", "n.d.")
                   expected = scan.get("expected_last_market_date", "n.d.")
                   freshness = scan.get("market_data_freshness", "n.d.")
@@ -185,8 +208,8 @@ jobs:
                               f"ATR {row.get('atr14_pct')}% · stop teorico {row.get('initial_stop_2atr')}"
                           )
                   lines.append("SNIPER è un motore separato; le posizioni e i segnali sono simulati (paper), non ordini reali.")
-              except Exception as exc:
-                  lines.append(f"Feed SNIPERCHATGPT non disponibile: {type(exc).__name__}. Nessun dato precedente viene riutilizzato.")
+              else:
+                  lines.append(f"Feed SNIPERCHATGPT non disponibile: {sniper_error or 'errore non specificato'}. Nessun dato precedente viene riutilizzato.")
 
               lines += [
                   "",
@@ -220,13 +243,13 @@ jobs:
           html_parts = [
               '<html><body style="margin:0;padding:20px;background:#f3f5f7;font-family:Arial,sans-serif;color:#202124;">',
               '<div style="max-width:760px;margin:auto;background:#fff;padding:24px;border-radius:12px;">',
-              '<h1 style="font-size:22px;color:#17365d;">BIGCHATGPT — Bollettino operativo</h1>'
+              '<h1 style="font-size:22px;color:#17365d;">Bollettino consolidato — BIGCHATGPT · SNIPERCHATGPT · GEOGRAFIACHATGPT</h1>'
           ]
           for line in lines[1:]:
               if not line.strip():
                   continue
               safe = html.escape(line)
-              if line.isupper() or line.startswith(("QUADRO QUANTITATIVO", "CANDIDATI GEOGRAFICI", "ETF GLOBALI", "FATTORI E STILI", "ATTIVITÀ DEL MOTORE", "TOP 5", "SINTESI RAPIDA", "SNIPERCHATGPT")):
+              if line.isupper() or line.startswith(("QUADRO QUANTITATIVO", "CANDIDATI GEOGRAFICI", "ETF GLOBALI", "FATTORI E STILI", "ATTIVITÀ DEL MOTORE", "TOP 5", "SINTESI RAPIDA", "SNIPERCHATGPT", "QUADRO DEI TRE SISTEMI")):
                   html_parts.append(f'<h2 style="font-size:16px;color:#17365d;border-bottom:1px solid #dce4ee;padding-bottom:7px;margin-top:22px;">{safe}</h2>')
               elif line.startswith("- "):
                   html_parts.append(f'<p style="font-size:13px;line-height:1.5;margin:7px 0;">{safe}</p>')
