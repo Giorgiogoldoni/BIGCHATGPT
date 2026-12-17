@@ -48,7 +48,7 @@ jobs:
           RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           python - <<'PY'
-          import os, json, smtplib, html
+          import os, json, smtplib, html, urllib.request
           from pathlib import Path
           from email.message import EmailMessage
           from datetime import datetime
@@ -75,15 +75,23 @@ jobs:
           report_path = Path("site/data/bollettino.json")
           if report_path.exists():
               data = json.loads(report_path.read_text(encoding="utf-8"))
+              counts = data.get("trend_counts", {}) or {}
+              green = counts.get("VERDE", 0)
+              grey = counts.get("GRIGIO", 0)
+              red = counts.get("ROSSO", 0)
+              total_geo = green + grey + red
               lines += [
+                  "SINTESI RAPIDA",
+                  f"REGIME: {data.get('risk_label', 'n.d.')}",
+                  f"TREND: VERDE {green} · GRIGIO {grey} · ROSSO {red} (su {total_geo} strumenti)",
+                  f"INDICAZIONE: {data.get('risk_text', 'Quadro non disponibile')}",
+                  f"DATI: GeografiaChatGPT · prezzi al {data.get('geo_price_date', 'n.d.')}",
+                  "",
                   f"QUADRO QUANTITATIVO — {data.get('date', 'data n.d.')}",
-                  f"Fonte geografica: {data.get('geo_source', 'n.d.')} · prezzi al {data.get('geo_price_date', 'n.d.')}",
-                  data.get("risk_label", "Quadro non disponibile"),
-                  data.get("risk_text", ""),
+                  f"Fonte geografica: {data.get('geo_source', 'n.d.')}",
                   data.get("summary", ""),
                   "",
               ]
-
               def append_quant_section(title, rows):
                   lines.extend(["", f"{title} ({len(rows)})"])
                   if not rows:
@@ -146,6 +154,40 @@ jobs:
                       f"| RSI {row.get('rsi14')} | ADX {row.get('adx14')}"
                   )
 
+              # SNIPERCHATGPT: feed autonomo; i candidati 3x sono ranking, non ordini.
+              def fetch_remote_json(url):
+                  request = urllib.request.Request(url, headers={"User-Agent": "BIGCHATGPT-bulletin/1.0"})
+                  with urllib.request.urlopen(request, timeout=25) as response:
+                      return json.loads(response.read().decode("utf-8"))
+
+              lines += ["", "SNIPERCHATGPT — LEVA, SHORT E MATERIE PRIME"]
+              try:
+                  base = "https://raw.githubusercontent.com/Giorgiogoldoni/sniperchatgpt/main/data/"
+                  scan = fetch_remote_json(base + "last_scan_report.json")
+                  three_x = fetch_remote_json(base + "three_x_signals.json")
+                  paper = fetch_remote_json(base + "paper_summary.json")
+                  observed = scan.get("observed_last_market_date", "n.d.")
+                  expected = scan.get("expected_last_market_date", "n.d.")
+                  freshness = scan.get("market_data_freshness", "n.d.")
+                  freshness_label = "DATI DA VERIFICARE: ultima seduta osservata diversa da quella attesa" if freshness != "FRESH" else "Dati aggiornati"
+                  lines += [
+                      f"Scanner: {scan.get('universe_total', 0)} strumenti · {scan.get('status_counts', {}).get('OK', 0)} analizzati · {scan.get('status_counts', {}).get('SKIPPED', 0)} saltati.",
+                      f"Prezzi: attesi {expected}, osservati {observed} · {freshness_label}.",
+                      f"Portafoglio simulato (paper): {paper.get('positions_open', 0)} posizioni aperte · {paper.get('pending_entries', 0)} ingressi in attesa · {paper.get('pending_exits', 0)} uscite in attesa.",
+                      "Classifica 3x — candidati da monitorare, NON segnali esecutivi:",
+                  ]
+                  for group_key, group_label in (("LONG_ETP", "LONG"), ("SHORT_ETP", "SHORT")):
+                      group = (three_x.get("groups", {}) or {}).get(group_key, {}) or {}
+                      lines.append(f"{group_label} — universo {group.get('count', 0)}")
+                      for row in (group.get("buy_candidates", []) or [])[:3]:
+                          lines.append(
+                              f"- {row.get('symbol')} · score {row.get('score')} · ROC20 {row.get('roc20_pct')}% · "
+                              f"ATR {row.get('atr14_pct')}% · stop teorico {row.get('initial_stop_2atr')}"
+                          )
+                  lines.append("SNIPER è un motore separato; le posizioni e i segnali sono simulati (paper), non ordini reali.")
+              except Exception as exc:
+                  lines.append(f"Feed SNIPERCHATGPT non disponibile: {type(exc).__name__}. Nessun dato precedente viene riutilizzato.")
+
               lines += [
                   "",
                   "Regola di provenienza: sono ammessi esclusivamente dati e segnali prodotti dai repository il cui nome termina con ChatGPT.",
@@ -184,7 +226,7 @@ jobs:
               if not line.strip():
                   continue
               safe = html.escape(line)
-              if line.isupper() or line.startswith(("QUADRO QUANTITATIVO", "CANDIDATI GEOGRAFICI", "ETF GLOBALI", "FATTORI E STILI", "ATTIVITÀ DEL MOTORE", "TOP 5")):
+              if line.isupper() or line.startswith(("QUADRO QUANTITATIVO", "CANDIDATI GEOGRAFICI", "ETF GLOBALI", "FATTORI E STILI", "ATTIVITÀ DEL MOTORE", "TOP 5", "SINTESI RAPIDA", "SNIPERCHATGPT")):
                   html_parts.append(f'<h2 style="font-size:16px;color:#17365d;border-bottom:1px solid #dce4ee;padding-bottom:7px;margin-top:22px;">{safe}</h2>')
               elif line.startswith("- "):
                   html_parts.append(f'<p style="font-size:13px;line-height:1.5;margin:7px 0;">{safe}</p>')
