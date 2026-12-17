@@ -112,7 +112,7 @@ jobs:
               append_quant_section("ETF GLOBALI — GeografiaChatGPT", data.get("global", []))
               append_quant_section("FATTORI E STILI — GeografiaChatGPT", data.get("factors", []))
 
-              lines += ["", "ROTazione GEOGRAFICA"]
+              lines += ["", "ROTAZIONE GEOGRAFICA"]
               for area in data.get("areas", []):
                   lines.append(
                       f"- {area.get('name')}: {area.get('stance')} · "
@@ -149,8 +149,7 @@ jobs:
               lines += [
                   "",
                   "Regola di provenienza: sono ammessi esclusivamente dati e segnali prodotti dai repository il cui nome termina con ChatGPT.",
-                  "Non sono inclusi segnali RAPTOR né feed provenienti da repository con nomi diversi.",
-                  "Le classificazioni geografiche sono quantitative e non costituiscono ordini automatici.",
+                      "Le classificazioni geografiche sono quantitative e non costituiscono ordini automatici.",
               ]
           elif not ok:
               lines += [
