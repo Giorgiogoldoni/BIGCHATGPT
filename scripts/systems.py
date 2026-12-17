@@ -360,6 +360,8 @@ USCITE = {
  "ema":  dict(chand=True,  testo="Uscita: la EMA 20 scende sotto la EMA 50, alla chiusura. In piu' stop Chandelier."),
  "k5":   dict(chand=False, testo="Uscita: la chiusura scende sotto il minimo delle %d barre precedenti (SELL dello script), alla chiusura. Nessuno stop aggiuntivo (copia fedele di TradingView)." % KAMAL_LEN),
  "psar": dict(chand=False, testo="Uscita: scatta lo stop short dello script (ParSE); chiude il long al minore tra apertura e stop. Nessuno stop aggiuntivo (copia fedele di TradingView)."),
+ "kc":   dict(chand=False, testo="Uscita: al primo giorno in cui viene meno il regime rialzista KAMA Cloud. Nessuno stop aggiuntivo."),
+ "k5c":  dict(chand=False, testo="Uscita: chiusura sotto il minimo delle 5 barre precedenti oppure perdita del regime rialzista KAMA Cloud. Nessuno stop aggiuntivo."),
  "mr":   dict(chand=True,  testo="Uscita: chiusura sopra la banda di Bollinger superiore. In piu' stop Chandelier (il motore originale non ha stop)."),
  "smr":  dict(chand=False, testo="Uscita: chiusura sopra la banda di Bollinger superiore oppure stop -15% dall'ingresso, come nel motore di azionario."),
 }
